@@ -17,6 +17,7 @@
     "fastify": "^5.2.1"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server-everything": "1.0.0",
     "@types/node": "^22.13.4",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",

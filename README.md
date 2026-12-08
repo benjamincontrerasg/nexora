@@ -61,7 +61,7 @@ La lista blanca limita qué definiciones puede iniciar la API, pero no hace conf
 - La búsqueda RAG requiere embeddings reales de OpenAI o Gemini.
 - Los workflows ejecutan nodos de agente con el proveedor configurado y herramientas MCP de solo lectura. Los nodos MCP que requieran aprobación humana fallan explícitamente porque todavía no hay flujo de aprobación dentro de workflows.
 - El transporte HTTP de servidores MCP y el aislamiento en contenedor no están implementados.
-- Las pruebas de integración inician un proceso fixture MCP local y ejercitan handshake, listado y llamada de herramientas. No prueban servidores de terceros ni sustituyen verificaciones de despliegue con proveedores externos.
+- Las pruebas de integración ejercitan handshake, listado y llamada de herramientas con un proceso fixture y con [1m@modelcontextprotocol/server-everything 1.0.0[0m, versión fijada del servidor oficial de terceros. No sustituyen verificaciones de despliegue con proveedores MCP externos adicionales.
 - Todas las rutas de producto requieren una cuenta autenticada. `viewer` tiene acceso de lectura; `developer` puede operar agentes, memoria, workflows y herramientas MCP; `owner` y `admin` administran credenciales de proveedores, servidores MCP, configuración, auditoría y notificaciones. Los cambios de rol se evalúan desde la base de datos en cada petición.
 
 MIT. Consulta [LICENSE](LICENSE).
