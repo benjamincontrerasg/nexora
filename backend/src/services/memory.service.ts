@@ -66,8 +66,8 @@ export function generateMockEmbedding(text: string, dimensions = 1536): number[]
 /**
  * Genera embeddings vectoriales utilizando la API de OpenAI (text-embedding-3-small)
  * o Google Gemini (text-embedding-004) si sus credenciales están disponibles.
- * En ausencia de credenciales o en modo desconectado, recurre automáticamente
- * al generador local determinista.
+ * Falls back to Gemini only if OpenAI is unavailable. The local mock vector is
+ * restricted to tests; production requires one configured embeddings provider.
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
   // 1. Probar proveedor OpenAI

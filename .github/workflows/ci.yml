@@ -158,13 +158,13 @@ jobs:
         working-directory: bridge
         run: npm ci
 
-      # Ejecutar tests del frontend (fallo graceful si no hay tests)
+      # Ejecutar tests del frontend
       - name: 🧪 Ejecutar tests del frontend
         run: npm run test:frontend
         env:
           CI: true
 
-      # Ejecutar tests del backend (fallo graceful si no hay tests)
+      # Ejecutar tests del backend
       - name: 🧪 Ejecutar tests del backend
         run: npm run test:backend
         env:

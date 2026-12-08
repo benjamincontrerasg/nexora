@@ -150,14 +150,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobile }) => {
           </kbd>
         </button>
 
-        {/* Simulation Mode Compact Badge */}
-        <div className="hidden sm:flex items-center space-x-1.5 rounded-[6px] border border-border-brand/40 bg-bg-brand-subtle px-2.5 py-1 text-caption">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bg-cardg-brand opacity-75"></span>
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-bg-cardg-brand"></span>
-          </span>
-        </div>
-
         {/* Notifications Popover */}
         <div className="relative">
           <button
