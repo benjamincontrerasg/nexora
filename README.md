@@ -65,7 +65,7 @@ Métricas de inferencia en tiempo real, consumo de tokens y centro de autorizaci
 - 🧩 **MCP Hub**: Registra, valida y gestiona servidores Model Context Protocol (STDIO y HTTP) bajo protocolo JSON-RPC 2.0.
 - 🔄 **Workflow Visual**: Editor de grafos drag-and-drop con React Flow para diseñar pipelines multi-agente con auto-layout y zoom adaptable.
 - 💬 **Chat Multi-Agente**: Conversaciones interactivas donde múltiples agentes colaboran con delegación automática.
-- 🔐 **Seguridad Zero-Trust**: Cifrado AES-256-GCM en reposo para API keys, validación estricta de rutas, sandbox de binarios en el Bridge y aprobación humana para operaciones de escritura.
+- 🔐 **Seguridad Zero-Trust**: Cifrado AES-256-GCM en reposo para API keys, validación estricta de rutas, lista blanca local de servidores MCP y confinamiento real de rutas en el Bridge y aprobación humana para operaciones de escritura.
 - 📊 **Analytics**: Dashboard con métricas de consumo de tokens, costos por proveedor y tasas de éxito.
 - 🏷️ **Branding Visual**: Logos oficiales SVG de cada proveedor de IA integrados en toda la interfaz.
 
@@ -109,7 +109,7 @@ NEXORA/
 │   ├── src/
 │   │   ├── cli.ts                 # CLI con argumentos, soporte BRIDGE_TOKEN y banner
 │   │   ├── server.ts              # API HTTP local en 127.0.0.1 con autenticación Bearer
-│   │   ├── sandbox.ts             # Validación Zero-Trust de binarios y rutas autorizadas
+│   │   ├── sandbox.ts             # Lista blanca MCP completa y confinamiento de rutas
 │   │   └── process-manager.ts     # Gestión de procesos hijos STDIO y timeouts JSON-RPC (10s)
 │   └── package.json
 │
@@ -276,4 +276,5 @@ docker compose up -d --build
 ## 📄 Licencia
 
 Este proyecto está bajo la licencia [MIT](LICENSE). Libre para uso personal y comercial.
+
 
