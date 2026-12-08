@@ -90,6 +90,17 @@ describe('WebSocket authentication', () => {
     db.delete(schema.users).where(eq(schema.users.id, userId)).run();
 
     wsManager.broadcast('workflow.progress', { status: 'test' }, 'org-default');
+    expect(socket.readyState).toBe(WebSocket.OPEN);
+    wsManager.revalidateClientSessions();
+    expect(await closed).toBe(4401);
+  });
+
+  it('closes a live socket after the account role changes', async () => {
+    const socket = await connect(url, token);
+    const closed = waitForClose(socket);
+    db.update(schema.users).set({ role: 'viewer' }).where(eq(schema.users.id, userId)).run();
+
+    wsManager.revalidateClientSessions();
     expect(await closed).toBe(4401);
   });
 

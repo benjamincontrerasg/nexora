@@ -87,7 +87,7 @@ describe('Core Orchestrator Services Unit & Integration Tests', () => {
         close: () => {},
       };
 
-      wsManager.registerClient(mockSocket, 'test-user', 'org-default', Math.floor(Date.now() / 1000) + 60);
+      wsManager.registerClient(mockSocket, 'test-user', 'org-default', 'developer', Math.floor(Date.now() / 1000) + 60);
       expect(wsManager.getClientCount()).toBeGreaterThan(0);
 
       wsManager.removeClient(mockSocket);
@@ -115,7 +115,7 @@ describe('Core Orchestrator Services Unit & Integration Tests', () => {
         close: () => {},
       };
 
-      wsManager.registerClient(mockSocket, userId, 'org-default', Math.floor(Date.now() / 1000) + 60);
+      wsManager.registerClient(mockSocket, userId, 'org-default', 'developer', Math.floor(Date.now() / 1000) + 60);
       wsManager.broadcast('workflow.progress', { executionId: 'test-exec-1', step: 'compile' }, 'org-default');
 
       expect(sentMessage).not.toBeNull();

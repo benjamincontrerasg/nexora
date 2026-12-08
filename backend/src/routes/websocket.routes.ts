@@ -10,6 +10,6 @@ export async function websocketRoutes(fastify: FastifyInstance) {
       socket.close(4401, 'Authentication required');
       return;
     }
-    wsManager.registerClient(socket, user.id, user.organizationId, expiresAt);
+    wsManager.registerClient(socket, user.id, user.organizationId, user.role, expiresAt);
   });
 }

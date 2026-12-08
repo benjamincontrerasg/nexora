@@ -3,10 +3,12 @@ import { eq } from 'drizzle-orm';
 import { db } from '../db/connection.js';
 import * as schema from '../db/schema.js';
 import { WSEvent, WSEventType } from '../types.js';
+import type { AuthUser } from '../lib/jwt.js';
 
 interface ClientSession {
   userId: string;
   organizationId: string;
+  role: AuthUser['role'];
   expiresAt: number;
 }
 
@@ -15,17 +17,18 @@ const sessionRevalidationIntervalMs = 15_000;
 class WebSocketManager {
   private clients = new Map<WebSocket, ClientSession>();
   private readonly revalidationTimer = setInterval(() => {
-    for (const ws of this.clients.keys()) this.revalidateClient(ws);
+    this.revalidateClientSessions();
   }, sessionRevalidationIntervalMs);
 
   constructor() {
     this.revalidationTimer.unref();
   }
 
-  public registerClient(ws: WebSocket, userId: string, organizationId: string, expiresAt: number) {
+  public registerClient(ws: WebSocket, userId: string, organizationId: string, role: AuthUser['role'], expiresAt: number) {
     const session: ClientSession = {
       userId,
       organizationId,
+      role,
       expiresAt,
     };
     this.clients.set(ws, session);
@@ -73,8 +76,8 @@ class WebSocketManager {
     const data = JSON.stringify(event);
     for (const [client, session] of this.clients) {
       if (client.readyState === WebSocket.OPEN) {
+        if (this.isTokenExpired(client, session)) continue;
         if (session.organizationId !== organizationId) continue;
-        if (!this.isSessionCurrent(client, session)) continue;
         try {
           client.send(data);
         } catch (err) {
@@ -84,32 +87,42 @@ class WebSocketManager {
     }
   }
 
+  /** Periodic database revalidation; broadcasts intentionally avoid synchronous queries. */
+  public revalidateClientSessions() {
+    for (const ws of this.clients.keys()) this.revalidateClient(ws);
+  }
+
   private revalidateClient(ws: WebSocket) {
     const session = this.clients.get(ws);
-    if (session && !this.isSessionCurrent(ws, session)) {
-      ws.close(4401, 'Session expired or account changed');
-      this.removeClient(ws);
+    if (session && this.isTokenExpired(ws, session)) return;
+    if (session && !this.isSessionCurrent(session)) {
+      this.closeClient(ws, 'Session expired or account changed');
     }
   }
 
-  private isSessionCurrent(ws: WebSocket, session: ClientSession): boolean {
-    if (session.expiresAt <= Math.floor(Date.now() / 1000)) {
-      ws.close(4401, 'Session expired');
-      this.removeClient(ws);
-      return false;
-    }
-
+  private isSessionCurrent(session: ClientSession): boolean {
     const currentUser = db.select({
       id: schema.users.id,
       role: schema.users.role,
       organizationId: schema.users.organizationId,
     }).from(schema.users).where(eq(schema.users.id, session.userId)).get();
-    if (!currentUser || currentUser.organizationId !== session.organizationId) {
-      ws.close(4401, 'Account no longer valid');
-      this.removeClient(ws);
+    if (!currentUser || currentUser.organizationId !== session.organizationId || currentUser.role !== session.role) {
       return false;
     }
     return true;
+  }
+
+  private isTokenExpired(ws: WebSocket, session: ClientSession): boolean {
+    if (session.expiresAt > Math.floor(Date.now() / 1000)) return false;
+    this.closeClient(ws, 'Session expired');
+    return true;
+  }
+
+  private closeClient(ws: WebSocket, reason: string) {
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      ws.close(4401, reason);
+    }
+    this.removeClient(ws);
   }
 
   private sendTo(ws: WebSocket, event: WSEvent) {
