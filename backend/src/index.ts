@@ -5,11 +5,11 @@ import { config } from './config.js';
 import { seedDatabase } from './db/seed.js';
 import { AppError } from './lib/errors.js';
 import { ZodError } from 'zod';
-import { wsManager } from './services/websocket.service.js';
 
 // Route plugins
 import { protectedApiRoutes } from './routes/register.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { websocketRoutes } from './routes/websocket.routes.js';
 
 const fastify = Fastify({
   logger: {
@@ -55,12 +55,8 @@ async function main() {
   // Register WebSocket
   await fastify.register(websocket);
 
-  // WebSocket Endpoint for real-time NEXORA events
-  fastify.register(async function (app) {
-    app.get('/ws', { websocket: true }, (socket, req) => {
-      wsManager.registerClient(socket);
-    });
-  });
+  // Authenticated WebSocket endpoint for real-time NEXORA events
+  await fastify.register(websocketRoutes);
 
   // Global Error Handler
   fastify.setErrorHandler((error: any, request, reply) => {

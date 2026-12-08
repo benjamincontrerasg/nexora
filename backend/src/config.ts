@@ -15,4 +15,5 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || process.env.ENCRYPTION_KEY || (process.env.NODE_ENV === 'test' ? 'test-jwt-secret-change-this-value' : ''),
   bridgeUrl: process.env.BRIDGE_URL || 'http://127.0.0.1:8765',
   bridgeToken: process.env.BRIDGE_TOKEN || '',
+  get allowPublicRegistration() { return process.env.ALLOW_PUBLIC_REGISTRATION === 'true'; },
 } as const;

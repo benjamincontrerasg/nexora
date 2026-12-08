@@ -17,30 +17,14 @@ function unauthorized(reply: FastifyReply, message = 'Se requiere una sesión v�
   return reply.status(401).send({ code: 'UNAUTHORIZED', message });
 }
 
-/** Validates the bearer token and loads the current role from the database. */
-async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  if (request.authUser) return;
-
-  const authorization = request.headers.authorization;
-  const match = authorization?.match(/^Bearer\s+(.+)$/i);
-  if (!match) {
-    unauthorized(reply, 'Cabecera Authorization Bearer requerida.');
-    return;
-  }
-
-  const payload = verifyJWT(match[1]);
-  if (!payload) {
-    unauthorized(reply, 'Token JWT inválido o expirado.');
-    return;
-  }
-
+/** Validates a JWT and loads the current role from the database. */
+export async function authenticateToken(token: string): Promise<AuthUser | null> {
+  const payload = verifyJWT(token);
+  if (!payload) return null;
   const row = db.select().from(schema.users).where(eq(schema.users.id, payload.id)).get();
-  if (!row || !roles.includes(row.role as UserRole)) {
-    unauthorized(reply, 'La cuenta asociada al token no existe o no tiene un rol válido.');
-    return;
-  }
+  if (!row || !roles.includes(row.role as UserRole)) return null;
 
-  request.authUser = {
+  return {
     id: row.id,
     email: row.email,
     name: row.name,
@@ -48,6 +32,41 @@ async function authenticate(request: FastifyRequest, reply: FastifyReply): Promi
     organizationId: row.organizationId,
   };
 }
+
+/** Validates an HTTP bearer token and loads the current role from the database. */
+async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  if (request.authUser) return;
+  const match = request.headers.authorization?.match(/^Bearer\s+(.+)$/i);
+  if (!match) {
+    unauthorized(reply, 'Cabecera Authorization Bearer requerida.');
+    return;
+  }
+
+  const user = await authenticateToken(match[1]);
+  if (!user) {
+    unauthorized(reply, 'Token inválido o la cuenta asociada no existe o no tiene un rol válido.');
+    return;
+  }
+  request.authUser = user;
+}
+
+/** Browser WebSocket APIs cannot set Authorization; accept a JWT in a dedicated subprotocol. */
+export const requireWebSocketAuth: preHandlerHookHandler = async (request, reply) => {
+  const header = request.headers['sec-websocket-protocol'];
+  const protocols = (Array.isArray(header) ? header.join(',') : header || '').split(',').map((value) => value.trim());
+  const tokenProtocol = protocols.find((value) => value.startsWith('nexora.bearer.'));
+  if (!tokenProtocol) {
+    unauthorized(reply, 'Se requiere autenticación para el WebSocket.');
+    return;
+  }
+
+  const user = await authenticateToken(tokenProtocol.slice('nexora.bearer.'.length));
+  if (!user) {
+    unauthorized(reply, 'Token WebSocket inválido o expirado.');
+    return;
+  }
+  request.authUser = user;
+};
 
 export const requireAuth: preHandlerHookHandler = async (request, reply) => authenticate(request, reply);
 

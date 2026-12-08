@@ -20,7 +20,7 @@ npm --prefix bridge ci
 npm run build
 ```
 
-El backend aplica automáticamente las migraciones SQLite versionadas de `backend/drizzle` al arrancar. `npm --prefix backend run seed` agrega los datos iniciales y crea el administrador solo si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Las contraseñas se almacenan con bcrypt. El registro público crea usuarios developer y no permite asignarse un rol privilegiado.
+El backend aplica automáticamente las migraciones SQLite versionadas de `backend/drizzle` al arrancar. `npm --prefix backend run seed` agrega los datos iniciales y crea el administrador solo si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Las contraseñas se almacenan con bcrypt. El registro público está deshabilitado por defecto; para habilitarlo define `ALLOW_PUBLIC_REGISTRATION=true`. Los usuarios que se registran públicamente reciben el rol `viewer`.
 
 ## Variables
 
@@ -52,6 +52,8 @@ CI ejecuta build, las tres suites y auditorías estrictas de dependencias. No si
 El bridge solo inicia servidores STDIO completos incluidos por el operador en `NEXORA_MCP_SERVERS`, con id, nombre, ejecutable absoluto, argumentos, cwd y entorno fijados. El backend envía el mismo `BRIDGE_TOKEN`; autoriza explícitamente los directorios con `--allow-dir`. La configuración de cada servidor debe coincidir exactamente con la lista local, y sus rutas reales se resuelven antes de iniciar el proceso. Esta lista blanca no inspecciona ni fija por sí sola la versión o el contenido de un paquete: fija la ruta ejecutable y sus argumentos configurados. Fija también la versión del paquete o la imagen y su digest, y verifica su origen antes de autorizarlo. La validación realiza handshake MCP, consulta `tools/list` y registra las herramientas reales. Las llamadas se exponen por `POST /v1/mcp/servers/:id/tools/:toolName/call`.
 
 Solo está implementado el transporte MCP por STDIO. Los servidores `streamable-http` se rechazan explícitamente y no se conectan, aunque se puedan guardar en la configuración.
+
+El endpoint de eventos `/ws` requiere una cuenta y un JWT vigente enviado como subprotocolo WebSocket (`nexora.bearer.<JWT>`); no admite tokens en la URL. Las rutas de autenticación tienen límites separados por IP y, para login, por dirección de correo. Estos límites viven en memoria del proceso.
 
 La lista blanca limita qué definiciones puede iniciar la API, pero no hace confiable el paquete aprobado ni comprueba su versión. El operador debe fijar y verificar el paquete, su versión y su origen. Para código de terceros usa un contenedor aislado sin red ni montajes sensibles. El confinamiento por directorios del bridge no reemplaza un aislamiento a nivel de sistema operativo.
 

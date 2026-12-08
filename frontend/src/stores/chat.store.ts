@@ -4,16 +4,26 @@ import { Conversation, Message, Approval, ToolExecution } from '@/types';
 import { initialConversations } from '@/services/mock-data';
 import { generateId } from '@/lib/utils';
 import { chatService } from '@/services/chat.service';
+import { useAuthStore } from './auth.store';
 
 let wsClient: WebSocket | null = null;
+
+useAuthStore.subscribe((state, previousState) => {
+  if (previousState.token && previousState.token !== state.token) {
+    wsClient?.close(1000, 'Authentication changed');
+    wsClient = null;
+  }
+});
 
 function ensureWebSocketConnected(set: any) {
   if (typeof window === 'undefined') return;
   if (wsClient && (wsClient.readyState === WebSocket.OPEN || wsClient.readyState === WebSocket.CONNECTING)) return;
 
+  const token = localStorage.getItem('NEXORA-token');
+  if (!token) return;
   const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:3001/ws';
   try {
-    wsClient = new WebSocket(wsUrl);
+    wsClient = new WebSocket(wsUrl, ['nexora', `nexora.bearer.${token}`]);
 
     wsClient.onmessage = (event) => {
       try {
