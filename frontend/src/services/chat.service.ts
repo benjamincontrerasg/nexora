@@ -2,7 +2,7 @@ import { Conversation, Message } from '@/types';
 import { initialConversations } from '@/services/mock-data';
 import { apiClient } from '@/services/api';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 export const chatService = {
   async getConversations(): Promise<Conversation[]> {

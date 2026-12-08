@@ -10,7 +10,7 @@ class WebSocketService {
   private mockMode = true;
 
   constructor() {
-    this.mockMode = import.meta.env.VITE_USE_MOCK !== 'false';
+    this.mockMode = import.meta.env.VITE_USE_MOCK === 'true';
   }
 
   public connect(url: string = import.meta.env.VITE_WS_URL || 'wss://api.NEXORA.dev/ws') {

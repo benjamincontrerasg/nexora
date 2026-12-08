@@ -2,7 +2,7 @@ import { WorkflowExecution } from '@/types';
 import { initialExecutions } from '@/services/mock-data';
 import { apiClient } from '@/services/api';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 export const executionsService = {
   async getExecutions(): Promise<WorkflowExecution[]> {

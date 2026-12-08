@@ -39,7 +39,8 @@ export class MCPProcessManager {
 
     const child = spawn(server.command, server.args, {
       cwd: server.cwd,
-      env: { ...process.env, ...(server.env || {}) },
+      // Do not leak backend/bridge credentials or arbitrary host environment to child code.
+      env: { ...(server.env || {}) },
       stdio: ['pipe', 'pipe', 'pipe'],
       shell: false,
     });
@@ -131,6 +132,12 @@ export class MCPProcessManager {
         reject(err);
       }
     });
+  }
+
+  public notifyProcess(processId: string, notification: { jsonrpc: '2.0'; method: string; params?: unknown }): void {
+    const active = this.processes.get(processId);
+    if (!active || active.info.status !== 'running') throw new Error(`Proceso MCP '${processId}' no está en ejecución.`);
+    active.process.stdin?.write(JSON.stringify(notification) + '\n');
   }
 
   public stopProcess(id: string): boolean {

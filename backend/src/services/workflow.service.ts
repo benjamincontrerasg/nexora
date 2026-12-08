@@ -4,6 +4,9 @@ import { eq } from 'drizzle-orm';
 import { Workflow, WorkflowExecution } from '../types.js';
 import { NotFoundError } from '../lib/errors.js';
 import { wsManager } from './websocket.service.js';
+import { agentService } from './agent.service.js';
+import { aiEngine } from './ai-engine.js';
+import { mcpService } from './mcp.service.js';
 
 function evaluateCondition(expr: string | undefined, context: Record<string, any>): boolean {
   if (!expr || expr.trim() === '') return true;
@@ -190,13 +193,19 @@ export const workflowService = {
     // Run async execution pipeline without blocking HTTP response
     this.runWorkflowAsync(wf, executionId, inputs).catch((err) => {
       console.error(`[Workflow Async Error] Execution ${executionId} failed:`, err);
+      const failedAt = new Date().toISOString();
+      db.update(schema.workflowExecutions).set({ status: 'failed', finishedAt: failedAt, errorMessage: err.message || 'Falló el workflow.' })
+        .where(eq(schema.workflowExecutions.id, executionId)).run();
+      wsManager.broadcast('workflow.progress', { executionId, workflowId: wf.id, status: 'failed', message: err.message || 'Falló el workflow.' });
     });
 
     return { executionId };
   },
 
   async runWorkflowAsync(wf: Workflow, executionId: string, inputs?: Record<string, any>) {
+    const executionStartTime = Date.now();
     let currentTokens = 0;
+    let currentCostUsd = 0;
     const toolsUsed: string[] = [];
     const context: Record<string, any> = { ...(inputs || {}) };
     const skippedNodeIds = new Set<string>();
@@ -248,6 +257,7 @@ export const workflowService = {
       });
 
       let conditionResult = true;
+      let stepTokens = 0;
       let outputSummary = `Nodo '${node.data.label}' completado exitosamente con estado OK.`;
       const stepLogs = [
         `Iniciando ejecución de nodo: ${node.data.label}`,
@@ -272,9 +282,30 @@ export const workflowService = {
             }
           }
         }
+      } else if (isAgentNode) {
+        if (!node.data.agentId) throw new Error(`El nodo '${node.data.label}' no tiene un agente asignado.`);
+        const agent = await agentService.getById(node.data.agentId);
+        const prompt = String(node.data.config?.prompt || node.data.description || wf.description || JSON.stringify(context));
+        const result = await aiEngine.generateAgentResponse(agent, [], prompt);
+        currentTokens += result.tokensUsed;
+        currentCostUsd += result.costUsd;
+        stepTokens = result.tokensUsed;
+        outputSummary = result.content;
+        context[node.id] = { content: result.content, model: result.modelUsed };
+        stepLogs.push(`Respuesta generada por ${result.modelUsed}; tokens informados por el proveedor: ${result.tokensUsed}.`);
+      } else if (node.data?.toolId) {
+        const tool = db.select().from(schema.mcpTools).where(eq(schema.mcpTools.id, node.data.toolId)).get();
+        if (!tool) throw new Error(`No existe la herramienta MCP '${node.data.toolId}'.`);
+        if (tool.requiresApproval) throw new Error(`La herramienta '${tool.name}' requiere aprobación humana; la ejecución de aprobaciones en workflows todavía no está disponible.`);
+        const result = await mcpService.callTool(tool.serverId, tool.name, (node.data.config?.arguments || {}) as Record<string, unknown>);
+        outputSummary = JSON.stringify(result);
+        context[node.id] = result;
+        toolsUsed.push(tool.id);
+        stepLogs.push(`Herramienta ${tool.name} ejecutada en el servidor MCP ${tool.serverId}.`);
       } else {
         context[node.id] = { status: 'completed' };
-        stepLogs.push(`Resultado generado correctamente.`);
+        outputSummary = `Nodo de control '${node.data.label}' completado.`;
+        stepLogs.push(`Nodo de control completado.`);
       }
 
       // Insert step
@@ -288,27 +319,16 @@ export const workflowService = {
         status: 'completed',
         startedAt: stepStart,
         completedAt: new Date().toISOString(),
-        durationMs: 800 + Math.floor(Math.random() * 400),
-        tokensUsed: isAgentNode ? 1200 : 0,
+        durationMs: Date.now() - new Date(stepStart).getTime(),
+        tokensUsed: stepTokens,
         outputSummary,
         logs: JSON.stringify(stepLogs),
       }).run();
 
-      if (isAgentNode) {
-        currentTokens += 1200;
-      }
-      if (node.data.toolId) {
-        toolsUsed.push(node.data.toolId);
-      }
-
-      // Pausa breve entre nodos
-      await new Promise((resolve) => setTimeout(resolve, 300));
     }
 
     const finishTime = new Date().toISOString();
-    const durationMs = 600 * wf.nodes.length + 800;
-    const costUsd = (currentTokens / 1_000_000) * 4.5;
-
+    const durationMs = Date.now() - executionStartTime;
     // Update execution status
     db.update(schema.workflowExecutions)
       .set({
@@ -316,7 +336,7 @@ export const workflowService = {
         finishedAt: finishTime,
         durationMs,
         totalTokens: currentTokens,
-        estimatedCostUsd: costUsd,
+        estimatedCostUsd: currentCostUsd,
         toolsUsed: JSON.stringify(toolsUsed),
       })
       .where(eq(schema.workflowExecutions.id, executionId))

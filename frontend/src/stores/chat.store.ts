@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { Conversation, Message, Approval, ToolExecution } from '@/types';
 import { initialConversations } from '@/services/mock-data';
 import { generateId } from '@/lib/utils';
+import { chatService } from '@/services/chat.service';
 
 let wsClient: WebSocket | null = null;
 
@@ -74,6 +75,20 @@ function ensureWebSocketConnected(set: any) {
           }));
         } else if (type === 'agent.completed') {
           set({ activeAgentTypingId: null, isSimulating: false });
+        } else if (type === 'agent.failed') {
+          set((state: any) => ({
+            activeAgentTypingId: null,
+            isSimulating: false,
+            conversations: state.conversations.map((c: any) => c.id === data.conversationId ? {
+              ...c,
+              status: 'completed',
+              messages: [...c.messages, {
+                id: generateId('msg'), conversationId: c.id, senderType: 'system',
+                senderName: 'Proveedor IA', content: data.message || 'Falló la ejecución del proveedor.',
+                timestamp: new Date().toISOString(), status: 'failed',
+              }],
+            } : c),
+          }));
         }
       } catch (e) {
         console.warn('[WS Parse Error]', e);
@@ -253,17 +268,15 @@ export const useChatStore = create<ChatState>()(
         }));
 
         // Si estamos conectados al backend real, enviar mensaje al servidor y escuchar WebSocket
-        if (import.meta.env.VITE_USE_MOCK === 'false') {
+        if (import.meta.env.VITE_USE_MOCK !== 'true') {
           ensureWebSocketConnected(set);
           try {
-            await fetch(`http://localhost:3001/v1/chat/conversations/${activeConv.id}/messages`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ content }),
-            });
+            await chatService.sendMessage(activeConv.id, content);
             return;
           } catch (err) {
-            console.warn('[Real Chat Error] Fallback a simulación local:', err);
+            set({ isSimulating: false, activeAgentTypingId: null });
+            console.error('[Chat API Error]', err);
+            return;
           }
         }
 

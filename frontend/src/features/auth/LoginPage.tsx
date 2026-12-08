@@ -6,9 +6,9 @@ import { Badge } from '@/components/ui/badge';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login, setDemoUser, isLoading, error, clearError } = useAuthStore();
-  const [email, setEmail] = useState('admin@nexora.dev');
-  const [password, setPassword] = useState('admin123');
+  const { login, isLoading, error, clearError } = useAuthStore();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -16,11 +16,6 @@ export const LoginPage: React.FC = () => {
     if (success) {
       navigate('/');
     }
-  };
-
-  const handleQuickLogin = (role: 'admin' | 'developer' | 'viewer') => {
-    setDemoUser(role);
-    navigate('/');
   };
 
   return (
@@ -116,40 +111,6 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          {/* Quick Demo Access */}
-          <div className="mt-6 pt-5 border-t border-border-default">
-            <p className="text-caption font-medium text-fg-secondary mb-2.5 text-center">
-              Acceso Rápido por Perfil (Demo & Desarrollo):
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('admin')}
-                className="p-2 rounded-[6px] border border-border-brand/40 bg-bg-brand-subtle hover:bg-bg-brand-subtle/80 text-center transition-colors cursor-pointer"
-              >
-                <div className="text-caption font-[510] text-fg-brand">Admin</div>
-                <div className="text-[11px] text-fg-secondary">Control Total</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('developer')}
-                className="p-2 rounded-[6px] border border-border-default bg-bg-surface hover:bg-bg-surface text-center transition-colors cursor-pointer"
-              >
-                <div className="text-caption font-[510] text-[#ffffff]">Developer</div>
-                <div className="text-[11px] text-fg-secondary">Agentes & MCP</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('viewer')}
-                className="p-2 rounded-[6px] border border-border-default bg-bg-surface hover:bg-bg-surface text-center transition-colors cursor-pointer"
-              >
-                <div className="text-caption font-[510] text-[#8a8f98]">Viewer</div>
-                <div className="text-[11px] text-fg-secondary">Solo Auditoría</div>
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Security badge footer */}

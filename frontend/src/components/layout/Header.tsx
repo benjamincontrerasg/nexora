@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobile }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { settings } = useSettingsStore();
-  const { user, logout, setDemoUser } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const { data: agents = [] } = useAgents();
   const { getAllTools } = useMCPStore();
   const { data: workflows = [] } = useWorkflows();
@@ -156,7 +156,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobile }) => {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bg-cardg-brand opacity-75"></span>
             <span className="relative inline-flex h-2 w-2 rounded-full bg-bg-cardg-brand"></span>
           </span>
-          <span className="text-fg-mutedg-primaryg-brand font-medium">Modo Simulación</span>
         </div>
 
         {/* Notifications Popover */}
@@ -235,25 +234,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobile }) => {
                   </Badge>
                 </div>
                 <p className="text-caption text-fg-mutedg-primaryg-secondary truncate">{user?.email || settings.profile.email}</p>
-              </div>
-
-              {/* Demo Role Switcher */}
-              <div className="py-1.5 px-2 border-b border-border-default">
-                <span className="text-[11px] font-medium text-fg-mutedg-primaryg-secondary uppercase block mb-1">Cambiar Rol RBAC</span>
-                <div className="grid grid-cols-3 gap-1">
-                  {(['admin', 'developer', 'viewer'] as const).map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setDemoUser(r)}
-                      className={`px-1.5 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${(user?.role || 'admin') === r
-                          ? 'bg-bg-brand text-fg-mutedg-primaryg-primary font-[510]'
-                          : 'bg-bg-surface text-fg-mutedg-primaryg-secondary hover:text-fg-mutedg-primaryg-primary'
-                        }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <div className="py-1">

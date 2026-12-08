@@ -7,7 +7,7 @@ let mockModeOverride: boolean | null = null;
 
 export const isMockMode = (): boolean => {
   if (mockModeOverride !== null) return mockModeOverride;
-  return import.meta.env.VITE_USE_MOCK !== 'false';
+  return import.meta.env.VITE_USE_MOCK === 'true';
 };
 
 export const setMockMode = (enabled: boolean | null) => {

@@ -108,8 +108,8 @@ export async function generateEmbedding(text: string): Promise<number[]> {
     console.warn('[Memory Service] Advertencia con Gemini embeddings, recurriendo a fallback:', err);
   }
 
-  // 3. Fallback determinista local
-  return generateMockEmbedding(text);
+  if (process.env.NODE_ENV === 'test') return generateMockEmbedding(text);
+  throw new Error('No se pudo generar el embedding: configura OPENAI_API_KEY o GEMINI_API_KEY.');
 }
 
 export const memoryService = {

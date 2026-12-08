@@ -4,6 +4,22 @@ import { eq } from 'drizzle-orm';
 import { MCPServer, MCPTool, MCPLog, MCPTransport } from '../types.js';
 import { NotFoundError } from '../lib/errors.js';
 import { wsManager } from './websocket.service.js';
+import { config } from '../config.js';
+
+async function bridgeRequest<T>(endpoint: string, payload?: unknown): Promise<T> {
+  const response = await fetch(`${config.bridgeUrl}${endpoint}`, {
+    method: payload === undefined ? 'GET' : 'POST',
+    headers: {
+      ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
+      ...(config.bridgeToken ? { authorization: `Bearer ${config.bridgeToken}` } : {}),
+    },
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+    signal: AbortSignal.timeout(12_000),
+  });
+  const data = await response.json() as T & { error?: string };
+  if (!response.ok) throw new Error(data.error || `Bridge HTTP ${response.status}`);
+  return data;
+}
 
 export const mcpService = {
   async getAll(): Promise<MCPServer[]> {
@@ -131,28 +147,52 @@ export const mcpService = {
 
     const now = new Date().toISOString();
 
-    // Generate tools based on server capabilities if not already present
-    const existingTools = db.select().from(schema.mcpTools).where(eq(schema.mcpTools.serverId, id)).all();
-    if (existingTools.length === 0) {
-      const generatedToolId = `tool-${id}-1`;
-      db.insert(schema.mcpTools).values({
-        id: generatedToolId,
-        serverId: id,
-        name: `${s.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}_execute`,
-        description: `Operación estándar ejecutada a través de ${s.name}`,
-        inputSchema: JSON.stringify({
-          type: 'object',
-          properties: {
-            query: { name: 'query', type: 'string', description: 'Instrucción o parámetros de ejecución', required: true },
-          },
-          required: ['query'],
-        }),
-        isWriteOperation: false,
-        requiresApproval: false,
-      }).run();
+    if (s.transport !== 'stdio') throw new Error('El bridge local solo admite servidores MCP STDIO; streamable-http aún no está integrado.');
+    let args: string[] = [];
+    let env: Record<string, string> = {};
+    let allowedDirectories: string[] = [];
+    try {
+      args = s.args ? JSON.parse(s.args) : [];
+      env = s.env ? JSON.parse(s.env) : {};
+      allowedDirectories = s.allowedDirectories ? JSON.parse(s.allowedDirectories) : [];
+    } catch {
+      throw new Error('La configuración de argumentos, entorno o directorios del servidor MCP no es JSON válido.');
+    }
+    const cwd = allowedDirectories[0];
+    if (!cwd) throw new Error('Autoriza un directorio de trabajo antes de validar el servidor MCP.');
+
+    try {
+      await bridgeRequest('/mcp/spawn', {
+        id: s.id, name: s.name, command: s.commandOrEndpoint, args, env, cwd,
+      });
+      const initialized = await bridgeRequest<any>('/mcp/call', {
+        processId: s.id,
+        request: { jsonrpc: '2.0', id: `init-${Date.now()}`, method: 'initialize', params: {
+          protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'NEXORA', version: '1.0.0' },
+        } },
+      });
+      if (initialized.error) throw new Error(initialized.error.message || 'Falló initialize MCP.');
+      await bridgeRequest('/mcp/notify', { processId: s.id, notification: { jsonrpc: '2.0', method: 'notifications/initialized' } });
+      const listed = await bridgeRequest<any>('/mcp/call', {
+        processId: s.id, request: { jsonrpc: '2.0', id: `tools-${Date.now()}`, method: 'tools/list', params: {} },
+      });
+      if (listed.error) throw new Error(listed.error.message || 'No se pudieron enumerar herramientas MCP.');
+      const tools = listed.result?.tools;
+      if (!Array.isArray(tools)) throw new Error('El servidor MCP no devolvió una lista válida de herramientas.');
+      db.delete(schema.mcpTools).where(eq(schema.mcpTools.serverId, id)).run();
+      for (const tool of tools) {
+        const isWriteOperation = tool.annotations?.readOnlyHint !== true;
+        db.insert(schema.mcpTools).values({
+          id: `${id}:${tool.name}`, serverId: id, name: tool.name,
+          description: tool.description || '', inputSchema: JSON.stringify(tool.inputSchema || { type: 'object', properties: {} }),
+          isWriteOperation, requiresApproval: isWriteOperation,
+        }).run();
+      }
+    } catch (err: any) {
+      db.update(schema.mcpServers).set({ status: 'error', isActivated: false, error: err.message, updatedAt: now }).where(eq(schema.mcpServers.id, id)).run();
+      throw new Error(`No se pudo conectar con el bridge MCP: ${err.message}`);
     }
 
-    // Update status to connected
     db.update(schema.mcpServers)
       .set({
         status: 'connected',
@@ -169,7 +209,7 @@ export const mcpService = {
       serverId: id,
       timestamp: now,
       level: 'info',
-      message: `Handshake y validación MCP exitosos. Transporte ${s.transport.toUpperCase()} operativo.`,
+        message: `Handshake real MCP completado. Se cargaron las herramientas anunciadas por el proceso STDIO.`,
     }).run();
 
     // Broadcast WS event
@@ -191,7 +231,15 @@ export const mcpService = {
       throw new NotFoundError('Servidor MCP', id);
     }
 
+    if (active && !s.isActivated) {
+      await this.validateServer(id);
+      return { success: true };
+    }
     const now = new Date().toISOString();
+
+    if (!active && s.transport === 'stdio') {
+      await bridgeRequest('/mcp/stop', { id }).catch(() => undefined);
+    }
 
     db.update(schema.mcpServers)
       .set({
@@ -226,10 +274,26 @@ export const mcpService = {
       throw new NotFoundError('Servidor MCP', id);
     }
 
+    if (s.transport === 'stdio') await bridgeRequest('/mcp/stop', { id }).catch(() => undefined);
+
     db.delete(schema.mcpServers).where(eq(schema.mcpServers.id, id)).run();
     db.delete(schema.mcpTools).where(eq(schema.mcpTools.serverId, id)).run();
     db.delete(schema.mcpLogs).where(eq(schema.mcpLogs.serverId, id)).run();
 
     return { success: true };
+  },
+
+  async callTool(serverId: string, toolName: string, args: Record<string, unknown>, approvedByHuman = false) {
+    const server = db.select().from(schema.mcpServers).where(eq(schema.mcpServers.id, serverId)).get();
+    if (!server?.isActivated || server.transport !== 'stdio') throw new NotFoundError('Servidor MCP activo', serverId);
+    const tool = db.select().from(schema.mcpTools).where(eq(schema.mcpTools.serverId, serverId)).all().find((item) => item.name === toolName);
+    if (!tool) throw new NotFoundError('Herramienta MCP', toolName);
+    if (tool.requiresApproval && !approvedByHuman) throw new Error(`La herramienta '${toolName}' requiere aprobación humana antes de ejecutarse.`);
+    const response = await bridgeRequest<any>('/mcp/call', {
+      processId: serverId,
+      request: { jsonrpc: '2.0', id: `tool-${Date.now()}`, method: 'tools/call', params: { name: toolName, arguments: args } },
+    });
+    if (response.error) throw new Error(response.error.message || 'Falló la ejecución de la herramienta MCP.');
+    return response.result;
   },
 };

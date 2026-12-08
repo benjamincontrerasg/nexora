@@ -8,6 +8,7 @@ import { aiEngine } from './ai-engine.js';
 import { agentService } from './agent.service.js';
 import { memoryService } from './memory.service.js';
 import { auditService } from './audit.service.js';
+import { mcpService } from './mcp.service.js';
 
 export const chatService = {
   async getConversations(): Promise<Conversation[]> {
@@ -189,6 +190,9 @@ export const chatService = {
     // 2. Trigger asynchronous multi-agent coordination
     this.orchestrateAgentsResponse(conversationId, content).catch((err) => {
       console.error('[Chat Orchestration Error]', err);
+      db.update(schema.conversations).set({ status: 'completed', updatedAt: new Date().toISOString() })
+        .where(eq(schema.conversations.id, conversationId)).run();
+      wsManager.broadcast('agent.failed', { conversationId, message: err.message || 'Falló el proveedor configurado.' });
     });
 
     return userMessage;
@@ -211,14 +215,24 @@ export const chatService = {
       .where(eq(schema.approvals.id, approvalId))
       .run();
 
-    // Update corresponding tool execution
-    db.update(schema.toolExecutions)
-      .set({
-        status: approved ? 'completed' : 'rejected',
-        output: approved ? JSON.stringify({ result: 'Operación ejecutada con éxito tras aprobación humana.' }) : JSON.stringify({ error: 'Operación rechazada por el operador humano.' }),
-      })
-      .where(eq(schema.toolExecutions.approvalId, approvalId))
-      .run();
+    const toolExecution = db.select().from(schema.toolExecutions).where(eq(schema.toolExecutions.approvalId, approvalId)).get();
+    if (toolExecution && approved) {
+      const mcpTool = db.select().from(schema.mcpTools).where(eq(schema.mcpTools.id, toolExecution.toolId)).get();
+      if (!mcpTool) throw new NotFoundError('Herramienta MCP', toolExecution.toolId);
+      try {
+        const args = JSON.parse(toolExecution.input) as Record<string, unknown>;
+        const result = await mcpService.callTool(mcpTool.serverId, mcpTool.name, args, true);
+        db.update(schema.toolExecutions).set({ status: 'completed', output: JSON.stringify(result), error: null })
+          .where(eq(schema.toolExecutions.id, toolExecution.id)).run();
+      } catch (err: any) {
+        db.update(schema.toolExecutions).set({ status: 'failed', error: err.message || 'Falló la ejecución MCP.' })
+          .where(eq(schema.toolExecutions.id, toolExecution.id)).run();
+        throw err;
+      }
+    } else if (toolExecution) {
+      db.update(schema.toolExecutions).set({ status: 'rejected', output: JSON.stringify({ error: 'Operación rechazada por el operador humano.' }) })
+        .where(eq(schema.toolExecutions.id, toolExecution.id)).run();
+    }
 
     // Broadcast update
     wsManager.broadcast('agent.message', {
@@ -254,6 +268,19 @@ export const chatService = {
     const coordinator = agents.find((a) => a.role === 'Coordinator') || agents[0];
 
     if (!coordinator) return;
+    const fullCoordinator = await agentService.getById(coordinator.id);
+    const coordinatorResult = await aiEngine.generateAgentResponse(fullCoordinator, conv.messages, userPrompt);
+    if (coordinatorResult.tokensUsed > 0) {
+      const now = new Date().toISOString();
+      db.insert(schema.tokenUsage).values({
+        id: `usage-${Date.now()}`, providerId: coordinator.providerId, agentId: coordinator.id,
+        tokens: coordinatorResult.tokensUsed, costUsd: coordinatorResult.costUsd, timestamp: now,
+      }).run();
+      db.update(schema.agents).set({
+        totalRuns: coordinator.totalRuns + 1,
+        totalTokens: coordinator.totalTokens + coordinatorResult.tokensUsed,
+      }).where(eq(schema.agents.id, coordinator.id)).run();
+    }
 
     // Agent starts thinking
     wsManager.broadcast('agent.started', {
@@ -262,8 +289,6 @@ export const chatService = {
       agentName: coordinator.name,
       role: coordinator.role,
     });
-
-    await new Promise((r) => setTimeout(r, 800));
 
     // Determine delegation target based on prompt
     const p = userPrompt.toLowerCase();
@@ -292,10 +317,10 @@ export const chatService = {
       senderId: coordinator.id,
       senderName: coordinator.name,
       senderRole: coordinator.role,
-      content: `Analizando requerimiento: "${userPrompt.slice(0, 80)}...". Coordinando ejecución y asignando recursos especializados.`,
+      content: coordinatorResult.content,
       timestamp: coordNow,
       status: 'done',
-      thoughtTrace: `Descomponiendo requerimiento. Estrategia: delegación autónoma a ${targetAgent.name}.`,
+      thoughtTrace: coordinatorResult.thoughtTrace,
       delegation: delegation ? JSON.stringify(delegation) : null,
     }).run();
 
@@ -306,10 +331,10 @@ export const chatService = {
       senderId: coordinator.id,
       senderName: coordinator.name,
       senderRole: coordinator.role,
-      content: `Analizando requerimiento: "${userPrompt.slice(0, 80)}...". Coordinando ejecución y asignando recursos especializados.`,
+      content: coordinatorResult.content,
       timestamp: coordNow,
       status: 'done',
-      thoughtTrace: `Descomponiendo requerimiento. Estrategia: delegación autónoma a ${targetAgent.name}.`,
+      thoughtTrace: coordinatorResult.thoughtTrace,
       delegation,
     });
 
@@ -320,7 +345,7 @@ export const chatService = {
       const targetNow = new Date().toISOString();
 
       // Inyección de memoria semántica relevante (RAG)
-      let enrichedPrompt = userPrompt;
+      let enrichedPrompt = `Solicitud: ${userPrompt}\n\nContexto del coordinador: ${coordinatorResult.content}`;
       try {
         const memories = await memoryService.searchMemories(targetAgent.id, userPrompt, 3);
         if (memories.length > 0) {
@@ -403,6 +428,8 @@ export const chatService = {
       });
     }
 
+    db.update(schema.conversations).set({ status: 'completed', updatedAt: new Date().toISOString() })
+      .where(eq(schema.conversations.id, conversationId)).run();
     wsManager.broadcast('agent.completed', {
       conversationId,
       agentId: targetAgent.id,
