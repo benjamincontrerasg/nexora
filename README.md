@@ -49,9 +49,11 @@ CI ejecuta build, las tres suites y auditorías estrictas de dependencias. No si
 
 ## MCP Bridge
 
-El bridge solo inicia servidores STDIO completos incluidos por el operador en `NEXORA_MCP_SERVERS`, con id, nombre, ejecutable absoluto, argumentos, cwd y entorno fijados. El backend envía el mismo `BRIDGE_TOKEN`; autoriza explícitamente los directorios con `--allow-dir`. La validación realiza handshake MCP, consulta `tools/list` y registra las herramientas reales. Las llamadas se exponen por `POST /v1/mcp/servers/:id/tools/:toolName/call`.
+El bridge solo inicia servidores STDIO completos incluidos por el operador en `NEXORA_MCP_SERVERS`, con id, nombre, ejecutable absoluto, argumentos, cwd y entorno fijados. El backend envía el mismo `BRIDGE_TOKEN`; autoriza explícitamente los directorios con `--allow-dir`. La configuración de cada servidor debe coincidir exactamente con la lista local, y sus rutas reales se resuelven antes de iniciar el proceso. Esta lista blanca no inspecciona ni fija por sí sola la versión o el contenido de un paquete: fija la ruta ejecutable y sus argumentos configurados. Fija también la versión del paquete o la imagen y su digest, y verifica su origen antes de autorizarlo. La validación realiza handshake MCP, consulta `tools/list` y registra las herramientas reales. Las llamadas se exponen por `POST /v1/mcp/servers/:id/tools/:toolName/call`.
 
-La lista blanca limita qué definiciones puede iniciar la API, pero no hace confiable el paquete aprobado. Fija paquete y versión. Para código de terceros usa un contenedor aislado sin red ni montajes sensibles. El confinamiento por directorios del bridge no reemplaza un aislamiento a nivel de sistema operativo.
+Solo está implementado el transporte MCP por STDIO. Los servidores `streamable-http` se rechazan explícitamente y no se conectan, aunque se puedan guardar en la configuración.
+
+La lista blanca limita qué definiciones puede iniciar la API, pero no hace confiable el paquete aprobado ni comprueba su versión. El operador debe fijar y verificar el paquete, su versión y su origen. Para código de terceros usa un contenedor aislado sin red ni montajes sensibles. El confinamiento por directorios del bridge no reemplaza un aislamiento a nivel de sistema operativo.
 
 ## Estado y límites
 
@@ -59,7 +61,8 @@ La lista blanca limita qué definiciones puede iniciar la API, pero no hace conf
 - La búsqueda RAG requiere embeddings reales de OpenAI o Gemini.
 - Los workflows ejecutan nodos de agente con el proveedor configurado y herramientas MCP de solo lectura. Los nodos MCP que requieran aprobación humana fallan explícitamente porque todavía no hay flujo de aprobación dentro de workflows.
 - El transporte HTTP de servidores MCP y el aislamiento en contenedor no están implementados.
-- Las pruebas de integración cubren el bridge con un proceso local MCP de prueba; no sustituyen verificaciones de despliegue con proveedores externos.
+- Las pruebas de integración inician un proceso fixture MCP local y ejercitan handshake, listado y llamada de herramientas. No prueban servidores de terceros ni sustituyen verificaciones de despliegue con proveedores externos.
+- Todas las rutas de producto requieren una cuenta autenticada. `viewer` tiene acceso de lectura; `developer` puede operar agentes, memoria, workflows y herramientas MCP; `owner` y `admin` administran credenciales de proveedores, servidores MCP, configuración, auditoría y notificaciones. Los cambios de rol se evalúan desde la base de datos en cada petición.
 
 MIT. Consulta [LICENSE](LICENSE).
 

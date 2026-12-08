@@ -4,9 +4,10 @@ import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
 import { db } from '../db/connection.js';
 import * as schema from '../db/schema.js';
-import { signJWT, verifyJWT } from '../lib/jwt.js';
+import { signJWT } from '../lib/jwt.js';
 import { auditService } from '../services/audit.service.js';
 import { createRateLimiter } from '../lib/rate-limiter.js';
+import { requireAuth } from '../lib/auth.js';
 
 const authRateLimiter = createRateLimiter({ maxRequests: 10, windowMs: 60_000 });
 const loginSchema = z.object({ email: z.string().email('Email inválido'), password: z.string().min(6) });
@@ -43,13 +44,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     return { success: true, token, user };
   });
 
-  fastify.get('/auth/me', async (req, reply) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader?.startsWith('Bearer ')) return reply.status(401).send({ code: 'UNAUTHORIZED', message: 'Cabecera Authorization Bearer requerida.' });
-    const payload = verifyJWT(authHeader.substring(7));
-    if (!payload) return reply.status(401).send({ code: 'INVALID_TOKEN', message: 'Token JWT inválido o expirado.' });
-    const row = db.select().from(schema.users).where(eq(schema.users.id, payload.id)).get();
-    if (!row) return reply.status(401).send({ code: 'INVALID_TOKEN', message: 'La cuenta asociada al token ya no existe.' });
-    return { user: { id: row.id, email: row.email, name: row.name, role: row.role, organizationId: row.organizationId } };
+  fastify.get('/auth/me', { preHandler: requireAuth }, async (req) => {
+    return { user: req.authUser };
   });
 }

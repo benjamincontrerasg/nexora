@@ -2,12 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { workflowService } from '../services/workflow.service.js';
 import { saveWorkflowSchema, executeWorkflowSchema } from '../lib/validators.js';
 import { auditService } from '../services/audit.service.js';
-import { verifyJWT } from '../lib/jwt.js';
-
-const requireAuth = async (request: any, reply: any) => {
-  const token = request.headers.authorization?.replace(/^Bearer\s+/i, '');
-  if (!token || !verifyJWT(token)) return reply.status(401).send({ code: 'UNAUTHORIZED', message: 'Se requiere una sesión válida.' });
-};
+import { requireRole } from '../lib/auth.js';
 
 export async function workflowsRoutes(fastify: FastifyInstance) {
   fastify.get('/workflows', async () => {
@@ -18,18 +13,18 @@ export async function workflowsRoutes(fastify: FastifyInstance) {
     return workflowService.getById(req.params.id);
   });
 
-  fastify.put<{ Params: { id: string } }>('/workflows/:id', async (req) => {
+  fastify.put<{ Params: { id: string } }>('/workflows/:id', { preHandler: requireRole('owner', 'admin', 'developer') }, async (req) => {
     const parsed = saveWorkflowSchema.parse(req.body);
     return workflowService.save({ ...parsed, id: req.params.id } as any);
   });
 
-  fastify.post<{ Params: { id: string } }>('/workflows/:id/execute', { preHandler: requireAuth }, async (req) => {
+  fastify.post<{ Params: { id: string } }>('/workflows/:id/execute', { preHandler: requireRole('owner', 'admin', 'developer') }, async (req) => {
     const parsed = executeWorkflowSchema.parse(req.body || {});
     return workflowService.execute(req.params.id, parsed.inputs);
   });
 
   // Webhook trigger endpoint for CI/CD and external systems
-  fastify.post<{ Params: { id: string } }>('/workflows/:id/trigger', { preHandler: requireAuth }, async (req, reply) => {
+  fastify.post<{ Params: { id: string } }>('/workflows/:id/trigger', { preHandler: requireRole('owner', 'admin', 'developer') }, async (req, reply) => {
     const wf = await workflowService.getById(req.params.id);
     const body = (req.body as any) || {};
 
@@ -49,7 +44,7 @@ export async function workflowsRoutes(fastify: FastifyInstance) {
     });
   });
 
-  fastify.delete<{ Params: { id: string } }>('/workflows/:id', async (req) => {
+  fastify.delete<{ Params: { id: string } }>('/workflows/:id', { preHandler: requireRole('owner', 'admin', 'developer') }, async (req) => {
     return workflowService.delete(req.params.id);
   });
 }

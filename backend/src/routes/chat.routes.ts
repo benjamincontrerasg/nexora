@@ -1,12 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { chatService } from '../services/chat.service.js';
 import { sendMessageSchema, respondApprovalSchema } from '../lib/validators.js';
-import { verifyJWT } from '../lib/jwt.js';
-
-const requireAuth = async (request: any, reply: any) => {
-  const token = request.headers.authorization?.replace(/^Bearer\s+/i, '');
-  if (!token || !verifyJWT(token)) return reply.status(401).send({ code: 'UNAUTHORIZED', message: 'Se requiere una sesión válida.' });
-};
+import { requireRole } from '../lib/auth.js';
 
 export async function chatRoutes(fastify: FastifyInstance) {
   fastify.get('/chat/conversations', async () => {
@@ -41,7 +36,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
   fastify.post<{ Params: { id: string }; Body: { content: string } }>(
     '/chat/conversations/:id/messages',
-    { preHandler: requireAuth },
+    { preHandler: requireRole('owner', 'admin', 'developer') },
     async (req) => {
       const parsed = sendMessageSchema.parse(req.body);
       return chatService.sendMessage(req.params.id, parsed.content);
@@ -50,7 +45,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
   fastify.post<{ Params: { id: string }; Body: { approved: boolean } }>(
     '/chat/approvals/:id/respond',
-    { preHandler: requireAuth },
+    { preHandler: requireRole('owner', 'admin') },
     async (req) => {
       const parsed = respondApprovalSchema.parse(req.body);
       return chatService.respondApproval(req.params.id, parsed.approved);
