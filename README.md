@@ -64,5 +64,17 @@ La lista blanca limita qué definiciones puede iniciar la API, pero no hace conf
 - Las pruebas de integración ejercitan handshake, listado y llamada de herramientas con un proceso fixture y con [1m@modelcontextprotocol/server-everything 1.0.0[0m, versión fijada del servidor oficial de terceros. No sustituyen verificaciones de despliegue con proveedores MCP externos adicionales.
 - Todas las rutas de producto requieren una cuenta autenticada. `viewer` tiene acceso de lectura; `developer` puede operar agentes, memoria, workflows y herramientas MCP; `owner` y `admin` administran credenciales de proveedores, servidores MCP, configuración, auditoría y notificaciones. Los cambios de rol se evalúan desde la base de datos en cada petición.
 
+## Capturas
+
+Capturas de la aplicación ejecutada localmente con el backend conectado y datos iniciales de demostración:
+
+### Dashboard
+
+![Dashboard de NEXORA](docs/screenshots/dashboard.png)
+
+### Diseñador de workflows
+
+![Diseñador visual de workflows de NEXORA](docs/screenshots/workflows.png)
+
 MIT. Consulta [LICENSE](LICENSE).
 
