@@ -139,7 +139,7 @@ export const mcpService = {
     return created;
   },
 
-  async validateServer(id: string): Promise<{ success: boolean; message: string }> {
+  async validateServer(id: string, organizationId = 'org-default'): Promise<{ success: boolean; message: string }> {
     const s = db.select().from(schema.mcpServers).where(eq(schema.mcpServers.id, id)).get();
     if (!s) {
       throw new NotFoundError('Servidor MCP', id);
@@ -217,7 +217,7 @@ export const mcpService = {
       serverId: id,
       serverName: s.name,
       transport: s.transport,
-    });
+    }, organizationId);
 
     return {
       success: true,
@@ -225,14 +225,14 @@ export const mcpService = {
     };
   },
 
-  async toggleActivation(id: string, active: boolean): Promise<{ success: boolean }> {
+  async toggleActivation(id: string, active: boolean, organizationId = 'org-default'): Promise<{ success: boolean }> {
     const s = db.select().from(schema.mcpServers).where(eq(schema.mcpServers.id, id)).get();
     if (!s) {
       throw new NotFoundError('Servidor MCP', id);
     }
 
     if (active && !s.isActivated) {
-      await this.validateServer(id);
+      await this.validateServer(id, organizationId);
       return { success: true };
     }
     const now = new Date().toISOString();
@@ -262,7 +262,7 @@ export const mcpService = {
       wsManager.broadcast('mcp.disconnected', {
         serverId: id,
         serverName: s.name,
-      });
+      }, organizationId);
     }
 
     return { success: true };

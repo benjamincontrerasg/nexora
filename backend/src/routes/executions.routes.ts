@@ -12,6 +12,6 @@ export async function executionsRoutes(fastify: FastifyInstance) {
   });
 
   fastify.post<{ Params: { id: string } }>('/executions/:id/cancel', { preHandler: requireRole('owner', 'admin', 'developer') }, async (req) => {
-    return executionService.cancel(req.params.id);
+    return executionService.cancel(req.params.id, req.authUser!.organizationId);
   });
 }

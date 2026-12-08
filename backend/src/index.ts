@@ -12,6 +12,7 @@ import { authRoutes } from './routes/auth.routes.js';
 import { websocketRoutes } from './routes/websocket.routes.js';
 
 const fastify = Fastify({
+  trustProxy: config.trustProxy,
   logger: {
     level: 'info',
   },

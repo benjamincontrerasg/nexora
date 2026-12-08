@@ -10,6 +10,7 @@ export type UserRole = (typeof roles)[number];
 declare module 'fastify' {
   interface FastifyRequest {
     authUser?: AuthUser;
+    authTokenExpiresAt?: number;
   }
 }
 
@@ -60,12 +61,15 @@ export const requireWebSocketAuth: preHandlerHookHandler = async (request, reply
     return;
   }
 
-  const user = await authenticateToken(tokenProtocol.slice('nexora.bearer.'.length));
+  const token = tokenProtocol.slice('nexora.bearer.'.length);
+  const payload = verifyJWT(token);
+  const user = await authenticateToken(token);
   if (!user) {
     unauthorized(reply, 'Token WebSocket inválido o expirado.');
     return;
   }
   request.authUser = user;
+  request.authTokenExpiresAt = payload?.exp;
 };
 
 export const requireAuth: preHandlerHookHandler = async (request, reply) => authenticate(request, reply);

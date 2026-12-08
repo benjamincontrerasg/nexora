@@ -53,7 +53,9 @@ El bridge solo inicia servidores STDIO completos incluidos por el operador en `N
 
 Solo está implementado el transporte MCP por STDIO. Los servidores `streamable-http` se rechazan explícitamente y no se conectan, aunque se puedan guardar en la configuración.
 
-El endpoint de eventos `/ws` requiere una cuenta y un JWT vigente enviado como subprotocolo WebSocket (`nexora.bearer.<JWT>`); no admite tokens en la URL. Las rutas de autenticación tienen límites separados por IP y, para login, por dirección de correo. Estos límites viven en memoria del proceso.
+El endpoint de eventos `/ws` requiere una cuenta y un JWT vigente enviado como subprotocolo WebSocket (`nexora.bearer.<JWT>`); no admite tokens en la URL. El backend revalida la cuenta y la organización con cada evento y cada 15 segundos, y enruta eventos solo a sockets de la organización destinataria. Las rutas de autenticación tienen límites separados por IP y, para login, por dirección de correo; cinco intentos por correo en 15 minutos pueden bloquear temporalmente el login de esa cuenta. Estos límites viven en memoria del proceso.
+
+El backend no confía en cabeceras de proxy por defecto (`TRUST_PROXY=false`). El Docker Compose local fija `TRUST_PROXY=true` porque el backend solo publica su puerto en loopback y Nginx sobrescribe `X-Forwarded-For` con la IP cliente. En despliegues propios, habilita esta opción solo si el backend acepta conexiones exclusivamente desde un proxy confiable.
 
 La lista blanca limita qué definiciones puede iniciar la API, pero no hace confiable el paquete aprobado ni comprueba su versión. El operador debe fijar y verificar el paquete, su versión y su origen. Para código de terceros usa un contenedor aislado sin red ni montajes sensibles. El confinamiento por directorios del bridge no reemplaza un aislamiento a nivel de sistema operativo.
 

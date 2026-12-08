@@ -147,7 +147,7 @@ export const workflowService = {
     return this.getById(workflow.id);
   },
 
-  async execute(id: string, inputs?: Record<string, any>): Promise<{ executionId: string }> {
+  async execute(id: string, inputs?: Record<string, any>, organizationId = 'org-default'): Promise<{ executionId: string }> {
     const wf = await this.getById(id);
     const executionId = `exec-${Date.now()}`;
     const startTime = new Date().toISOString();
@@ -188,21 +188,21 @@ export const workflowService = {
       status: 'running',
       activeNodeId: wf.nodes[0]?.id,
       message: `Iniciando workflow: ${wf.name}`,
-    });
+    }, organizationId);
 
     // Run async execution pipeline without blocking HTTP response
-    this.runWorkflowAsync(wf, executionId, inputs).catch((err) => {
+    this.runWorkflowAsync(wf, executionId, inputs, organizationId).catch((err) => {
       console.error(`[Workflow Async Error] Execution ${executionId} failed:`, err);
       const failedAt = new Date().toISOString();
       db.update(schema.workflowExecutions).set({ status: 'failed', finishedAt: failedAt, errorMessage: err.message || 'Falló el workflow.' })
         .where(eq(schema.workflowExecutions.id, executionId)).run();
-      wsManager.broadcast('workflow.progress', { executionId, workflowId: wf.id, status: 'failed', message: err.message || 'Falló el workflow.' });
+      wsManager.broadcast('workflow.progress', { executionId, workflowId: wf.id, status: 'failed', message: err.message || 'Falló el workflow.' }, organizationId);
     });
 
     return { executionId };
   },
 
-  async runWorkflowAsync(wf: Workflow, executionId: string, inputs?: Record<string, any>) {
+  async runWorkflowAsync(wf: Workflow, executionId: string, inputs?: Record<string, any>, organizationId = 'org-default') {
     const executionStartTime = Date.now();
     let currentTokens = 0;
     let currentCostUsd = 0;
@@ -254,7 +254,7 @@ export const workflowService = {
         nodeLabel: node.data.label,
         stepIndex: i + 1,
         totalSteps: wf.nodes.length,
-      });
+      }, organizationId);
 
       let conditionResult = true;
       let stepTokens = 0;
@@ -357,7 +357,7 @@ export const workflowService = {
       workflowId: wf.id,
       status: 'completed',
       message: `Workflow '${wf.name}' finalizado con éxito.`,
-    });
+    }, organizationId);
   },
 
   async delete(id: string): Promise<{ success: boolean }> {

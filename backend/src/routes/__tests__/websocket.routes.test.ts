@@ -9,12 +9,29 @@ import * as schema from '../../db/schema.js';
 import { signJWT } from '../../lib/jwt.js';
 import { seedDatabase } from '../../db/seed.js';
 import { websocketRoutes } from '../websocket.routes.js';
+import { wsManager } from '../../services/websocket.service.js';
+
+function connect(socketUrl: string, jwt: string): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(socketUrl, ['nexora', `nexora.bearer.${jwt}`]);
+    socket.once('open', () => resolve(socket));
+    socket.once('error', reject);
+  });
+}
+
+function waitForClose(socket: WebSocket): Promise<number> {
+  return new Promise((resolve, reject) => {
+    socket.once('close', (code) => resolve(code));
+    setTimeout(() => reject(new Error('WebSocket did not close')), 3000).unref();
+  });
+}
 
 describe('WebSocket authentication', () => {
   const userId = `ws-auth-${crypto.randomUUID()}`;
   let app: ReturnType<typeof Fastify>;
   let url: string;
   let token: string;
+  const createdUserIds: string[] = [];
 
   beforeEach(async () => {
     await seedDatabase();
@@ -30,6 +47,7 @@ describe('WebSocket authentication', () => {
       passwordHash: 'test-only',
       createdAt: new Date().toISOString(),
     }).run();
+    createdUserIds.push(userId);
     token = signJWT(user);
 
     app = Fastify({ logger: false });
@@ -42,7 +60,9 @@ describe('WebSocket authentication', () => {
 
   afterEach(async () => {
     await app.close();
-    db.delete(schema.users).where(eq(schema.users.id, userId)).run();
+    for (const id of createdUserIds.splice(0)) {
+      db.delete(schema.users).where(eq(schema.users.id, id)).run();
+    }
   });
 
   it('rejects unauthenticated websocket handshakes', async () => {
@@ -59,12 +79,68 @@ describe('WebSocket authentication', () => {
   });
 
   it('accepts a valid account-backed JWT in the WebSocket subprotocol', async () => {
-    const socket = new WebSocket(url, ['nexora', `nexora.bearer.${token}`]);
-    await new Promise<void>((resolve, reject) => {
-      socket.once('open', resolve);
-      socket.once('error', reject);
-    });
+    const socket = await connect(url, token);
     expect(socket.readyState).toBe(WebSocket.OPEN);
     socket.close();
+  });
+
+  it('closes a live socket after the account is deleted', async () => {
+    const socket = await connect(url, token);
+    const closed = waitForClose(socket);
+    db.delete(schema.users).where(eq(schema.users.id, userId)).run();
+
+    wsManager.broadcast('workflow.progress', { status: 'test' }, 'org-default');
+    expect(await closed).toBe(4401);
+  });
+
+  it('delivers events only to clients in the target organization', async () => {
+    const other = {
+      id: `ws-other-${crypto.randomUUID()}`,
+      email: `ws-other-${crypto.randomUUID()}@example.test`,
+      name: 'Other organization',
+      role: 'developer' as const,
+      organizationId: 'org-other',
+    };
+    db.insert(schema.users).values({
+      ...other,
+      passwordHash: 'test-only',
+      createdAt: new Date().toISOString(),
+    }).run();
+    createdUserIds.push(other.id);
+
+    const defaultSocket = await connect(url, token);
+    const otherSocket = await connect(url, signJWT(other));
+    let otherReceivedEvent = false;
+    otherSocket.on('message', (raw) => {
+      if (JSON.parse(raw.toString()).type === 'workflow.progress') otherReceivedEvent = true;
+    });
+    const expectedEvent = new Promise<void>((resolve, reject) => {
+      defaultSocket.on('message', (raw) => {
+        if (JSON.parse(raw.toString()).type === 'workflow.progress') resolve();
+      });
+      setTimeout(() => reject(new Error('Target organization did not receive event')), 3000).unref();
+    });
+
+    wsManager.broadcast('workflow.progress', { status: 'scoped' }, 'org-default');
+    await expectedEvent;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(otherReceivedEvent).toBe(false);
+    defaultSocket.close();
+    otherSocket.close();
+  });
+
+  it('closes a live socket as soon as an expired token is checked', async () => {
+    const shortToken = signJWT({
+      id: userId,
+      email: `${userId}@example.test`,
+      name: 'WebSocket auth test',
+      role: 'developer',
+      organizationId: 'org-default',
+    }, 1);
+    const socket = await connect(url, shortToken);
+    const closed = waitForClose(socket);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    wsManager.broadcast('workflow.progress', { status: 'after-expiration' }, 'org-default');
+    expect(await closed).toBe(4401);
   });
 });

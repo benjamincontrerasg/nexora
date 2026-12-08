@@ -39,7 +39,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     { preHandler: requireRole('owner', 'admin', 'developer') },
     async (req) => {
       const parsed = sendMessageSchema.parse(req.body);
-      return chatService.sendMessage(req.params.id, parsed.content);
+      return chatService.sendMessage(req.params.id, parsed.content, req.authUser!.organizationId);
     }
   );
 
@@ -48,7 +48,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     { preHandler: requireRole('owner', 'admin') },
     async (req) => {
       const parsed = respondApprovalSchema.parse(req.body);
-      return chatService.respondApproval(req.params.id, parsed.approved);
+      return chatService.respondApproval(req.params.id, parsed.approved, req.authUser!.organizationId);
     }
   );
 }

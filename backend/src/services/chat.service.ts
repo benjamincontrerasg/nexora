@@ -160,7 +160,7 @@ export const chatService = {
     return result.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   },
 
-  async sendMessage(conversationId: string, content: string): Promise<Message> {
+  async sendMessage(conversationId: string, content: string, organizationId = 'org-default'): Promise<Message> {
     const conv = await this.getById(conversationId);
     const now = new Date().toISOString();
     const userMsgId = `msg-user-${Date.now()}`;
@@ -185,20 +185,20 @@ export const chatService = {
     };
 
     // Broadcast user message
-    wsManager.broadcast('agent.message', userMessage);
+    wsManager.broadcast('agent.message', userMessage, organizationId);
 
     // 2. Trigger asynchronous multi-agent coordination
-    this.orchestrateAgentsResponse(conversationId, content).catch((err) => {
+    this.orchestrateAgentsResponse(conversationId, content, organizationId).catch((err) => {
       console.error('[Chat Orchestration Error]', err);
       db.update(schema.conversations).set({ status: 'completed', updatedAt: new Date().toISOString() })
         .where(eq(schema.conversations.id, conversationId)).run();
-      wsManager.broadcast('agent.failed', { conversationId, message: err.message || 'Falló el proveedor configurado.' });
+      wsManager.broadcast('agent.failed', { conversationId, message: err.message || 'Falló el proveedor configurado.' }, organizationId);
     });
 
     return userMessage;
   },
 
-  async respondApproval(approvalId: string, approved: boolean): Promise<{ success: boolean }> {
+  async respondApproval(approvalId: string, approved: boolean, organizationId = 'org-default'): Promise<{ success: boolean }> {
     const app = db.select().from(schema.approvals).where(eq(schema.approvals.id, approvalId)).get();
     if (!app) {
       throw new NotFoundError('Aprobación requerida', approvalId);
@@ -244,7 +244,7 @@ export const chatService = {
         ? `Operación aprobada por el operador humano para la herramienta '${app.toolName}'. Continuando flujo...`
         : `Operación rechazada por el operador humano para la herramienta '${app.toolName}'.`,
       timestamp: now,
-    });
+    }, organizationId);
 
     // Log Zero-Trust audit entry
     await auditService.log({
@@ -262,7 +262,7 @@ export const chatService = {
     return { success: true };
   },
 
-  async orchestrateAgentsResponse(conversationId: string, userPrompt: string) {
+  async orchestrateAgentsResponse(conversationId: string, userPrompt: string, organizationId = 'org-default') {
     const conv = await this.getById(conversationId);
     const agents = db.select().from(schema.agents).all();
     const coordinator = agents.find((a) => a.role === 'Coordinator') || agents[0];
@@ -288,7 +288,7 @@ export const chatService = {
       agentId: coordinator.id,
       agentName: coordinator.name,
       role: coordinator.role,
-    });
+    }, organizationId);
 
     // Determine delegation target based on prompt
     const p = userPrompt.toLowerCase();
@@ -336,7 +336,7 @@ export const chatService = {
       status: 'done',
       thoughtTrace: coordinatorResult.thoughtTrace,
       delegation,
-    });
+    }, organizationId);
 
     if (targetAgent.id !== coordinator.id) {
       // 3. Delegate to specialized agent & call real AI engine with streaming chunks
@@ -364,7 +364,7 @@ export const chatService = {
         agentId: targetAgent.id,
         agentName: targetAgent.name,
         senderRole: targetAgent.role,
-      });
+      }, organizationId);
 
       const aiResult = await aiEngine.generateAgentResponse(
         fullAgent,
@@ -376,7 +376,7 @@ export const chatService = {
             messageId: targetMsgId,
             agentId: targetAgent.id,
             chunk,
-          });
+          }, organizationId);
         }
       );
 
@@ -425,7 +425,7 @@ export const chatService = {
         timestamp: targetNow,
         status: 'done',
         thoughtTrace: aiResult.thoughtTrace,
-      });
+      }, organizationId);
     }
 
     db.update(schema.conversations).set({ status: 'completed', updatedAt: new Date().toISOString() })
@@ -434,6 +434,6 @@ export const chatService = {
       conversationId,
       agentId: targetAgent.id,
       status: 'success',
-    });
+    }, organizationId);
   },
 };

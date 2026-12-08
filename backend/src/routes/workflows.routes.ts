@@ -20,7 +20,7 @@ export async function workflowsRoutes(fastify: FastifyInstance) {
 
   fastify.post<{ Params: { id: string } }>('/workflows/:id/execute', { preHandler: requireRole('owner', 'admin', 'developer') }, async (req) => {
     const parsed = executeWorkflowSchema.parse(req.body || {});
-    return workflowService.execute(req.params.id, parsed.inputs);
+    return workflowService.execute(req.params.id, parsed.inputs, req.authUser!.organizationId);
   });
 
   // Webhook trigger endpoint for CI/CD and external systems
@@ -36,7 +36,7 @@ export async function workflowsRoutes(fastify: FastifyInstance) {
       details: { workflowName: wf.name, payloadKeys: Object.keys(body) },
     });
 
-    const result = await workflowService.execute(req.params.id, body);
+    const result = await workflowService.execute(req.params.id, body, req.authUser!.organizationId);
     return reply.send({
       success: true,
       message: `Workflow '${wf.name}' iniciado exitosamente vía Webhook Trigger.`,

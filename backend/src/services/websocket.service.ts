@@ -1,21 +1,44 @@
 import { WebSocket } from 'ws';
+import { eq } from 'drizzle-orm';
+import { db } from '../db/connection.js';
+import * as schema from '../db/schema.js';
 import { WSEvent, WSEventType } from '../types.js';
 
-class WebSocketManager {
-  private clients: Set<WebSocket> = new Set();
+interface ClientSession {
+  userId: string;
+  organizationId: string;
+  expiresAt: number;
+}
 
-  public registerClient(ws: WebSocket) {
-    this.clients.add(ws);
+const sessionRevalidationIntervalMs = 15_000;
+
+class WebSocketManager {
+  private clients = new Map<WebSocket, ClientSession>();
+  private readonly revalidationTimer = setInterval(() => {
+    for (const ws of this.clients.keys()) this.revalidateClient(ws);
+  }, sessionRevalidationIntervalMs);
+
+  constructor() {
+    this.revalidationTimer.unref();
+  }
+
+  public registerClient(ws: WebSocket, userId: string, organizationId: string, expiresAt: number) {
+    const session: ClientSession = {
+      userId,
+      organizationId,
+      expiresAt,
+    };
+    this.clients.set(ws, session);
     console.log(`[WS] Client connected. Total active connections: ${this.clients.size}`);
 
     ws.on('close', () => {
-      this.clients.delete(ws);
+      this.removeClient(ws);
       console.log(`[WS] Client disconnected. Total active connections: ${this.clients.size}`);
     });
 
     ws.on('error', (err) => {
       console.error('[WS Error]', err);
-      this.clients.delete(ws);
+      this.removeClient(ws);
     });
 
     // Send initial welcome/ready event
@@ -40,7 +63,7 @@ class WebSocketManager {
     this.clients.delete(ws);
   }
 
-  public broadcast<T = any>(type: WSEventType, payload: T) {
+  public broadcast<T = any>(type: WSEventType, payload: T, organizationId: string) {
     const event: WSEvent<T> = {
       type,
       payload,
@@ -48,8 +71,10 @@ class WebSocketManager {
     };
 
     const data = JSON.stringify(event);
-    for (const client of this.clients) {
+    for (const [client, session] of this.clients) {
       if (client.readyState === WebSocket.OPEN) {
+        if (session.organizationId !== organizationId) continue;
+        if (!this.isSessionCurrent(client, session)) continue;
         try {
           client.send(data);
         } catch (err) {
@@ -57,6 +82,34 @@ class WebSocketManager {
         }
       }
     }
+  }
+
+  private revalidateClient(ws: WebSocket) {
+    const session = this.clients.get(ws);
+    if (session && !this.isSessionCurrent(ws, session)) {
+      ws.close(4401, 'Session expired or account changed');
+      this.removeClient(ws);
+    }
+  }
+
+  private isSessionCurrent(ws: WebSocket, session: ClientSession): boolean {
+    if (session.expiresAt <= Math.floor(Date.now() / 1000)) {
+      ws.close(4401, 'Session expired');
+      this.removeClient(ws);
+      return false;
+    }
+
+    const currentUser = db.select({
+      id: schema.users.id,
+      role: schema.users.role,
+      organizationId: schema.users.organizationId,
+    }).from(schema.users).where(eq(schema.users.id, session.userId)).get();
+    if (!currentUser || currentUser.organizationId !== session.organizationId) {
+      ws.close(4401, 'Account no longer valid');
+      this.removeClient(ws);
+      return false;
+    }
+    return true;
   }
 
   private sendTo(ws: WebSocket, event: WSEvent) {

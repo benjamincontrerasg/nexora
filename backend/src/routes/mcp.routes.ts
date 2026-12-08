@@ -14,7 +14,7 @@ export async function mcpRoutes(fastify: FastifyInstance) {
   });
 
   fastify.post<{ Params: { id: string } }>('/mcp/servers/:id/validate', { preHandler: requireRole('owner', 'admin') }, async (req) => {
-    return mcpService.validateServer(req.params.id);
+    return mcpService.validateServer(req.params.id, req.authUser!.organizationId);
   });
 
   fastify.post<{ Params: { id: string; toolName: string }; Body: { arguments?: Record<string, unknown> } }>(
@@ -26,7 +26,7 @@ export async function mcpRoutes(fastify: FastifyInstance) {
     '/mcp/servers/:id/activation', { preHandler: requireRole('owner', 'admin') },
     async (req) => {
       const parsed = toggleMCPActivationSchema.parse(req.body);
-      return mcpService.toggleActivation(req.params.id, parsed.active);
+      return mcpService.toggleActivation(req.params.id, parsed.active, req.authUser!.organizationId);
     }
   );
 
