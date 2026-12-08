@@ -26,43 +26,33 @@ export class MCPProcessManager {
   }
 
   public spawnProcess(req: SpawnRequest): MCPProcessInfo {
-    const args = req.args || [];
-
-    // 1. Validate Command and Arguments against Sandbox
-    const cmdCheck = this.sandbox.validateCommand(req.command, args);
-    if (!cmdCheck.valid) {
-      throw new Error(cmdCheck.reason);
+    // Only launch a complete server definition approved in the local bridge configuration.
+    const serverCheck = this.sandbox.validateServer(req);
+    if (!serverCheck.valid) {
+      throw new Error(serverCheck.reason);
     }
-
-    // 2. Validate Working Directory if provided
-    if (req.cwd) {
-      const pathCheck = this.sandbox.validatePath(req.cwd);
-      if (!pathCheck.valid) {
-        throw new Error(pathCheck.reason);
-      }
-    }
-
+    const server = serverCheck.server;
     // Stop existing process if running with same id
     if (this.processes.has(req.id)) {
       this.stopProcess(req.id);
     }
 
-    const child = spawn(req.command, args, {
-      cwd: req.cwd || process.cwd(),
-      env: { ...process.env, ...(req.env || {}) },
+    const child = spawn(server.command, server.args, {
+      cwd: server.cwd,
+      env: { ...process.env, ...(server.env || {}) },
       stdio: ['pipe', 'pipe', 'pipe'],
-      shell: process.platform === 'win32',
+      shell: false,
     });
 
     const info: MCPProcessInfo = {
       id: req.id,
       name: req.name,
-      command: req.command,
-      args,
+      command: server.command,
+      args: server.args,
       pid: child.pid,
       status: 'running',
       startedAt: new Date().toISOString(),
-      defaultTimeoutMs: req.timeoutMs || 10000,
+      defaultTimeoutMs: 10000,
     };
 
     const active: ActiveProcess = {
@@ -163,3 +153,4 @@ export class MCPProcessManager {
     }
   }
 }
+

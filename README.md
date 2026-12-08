@@ -128,7 +128,7 @@ El proyecto cuenta con suites de tests completas ejecutadas en Vitest para garan
 
 | Módulo | Suite de Test | Tests | Qué valida críticamente |
 | :--- | :--- | :---: | :--- |
-| **`bridge/`** | `src/__tests__/sandbox.test.ts` | 3 | Whitelist estricta de binarios (`node`, `python`, `npx`, `git`) y confinamiento de rutas en sandbox. |
+| **`bridge/`** | `src/__tests__/sandbox.test.ts` | 3 | Lista blanca local de configuraciones MCP completas y confinamiento de rutas por ruta real. |
 | **`bridge/`** | `src/__tests__/server.test.ts` | 4 | Endpoints locales en `127.0.0.1`, ping `/health` y autenticación obligatoria con `BRIDGE_TOKEN` Bearer. |
 | **`backend/`** | `src/lib/__tests__/crypto.test.ts` | 4 | Cifrado AES-256-GCM, IV/salt aleatorio, detección de manipulación y rotación multi-clave. |
 | **`backend/`** | `src/services/__tests__/provider.service.test.ts` | 5 | Cifrado en reposo, endpoints `/connect`, `/credentials` (DELETE), sincronización de modelo y 404s. |
@@ -171,9 +171,20 @@ Para ejecutar servidores MCP que dependen de procesos locales STDIO:
   ```bash
   bridge --token "mi-token-secreto-compartido"
   ```
-- **Lista Blanca Estricta de Binarios:** Solo se autorizan binarios pre-aprobados (`node`, `npx`, `python`, `python3`, `uvx`, `docker`, `git`). Comandos destructivos como `rm`, `powershell`, `sh` o ejecutables arbitrarios son bloqueados en el Sandbox.
-- **Confinamiento de Rutas:** Solo se permite acceso a los directorios pasados con `--allow-dir`.
+- **Lista Blanca de Servidores MCP:** No se autorizan intérpretes genéricos ni comandos sueltos. El bridge solo inicia una definición MCP completa incluida por el operador en `NEXORA_MCP_SERVERS`, con nombre, ruta absoluta del ejecutable, argumentos, directorio de trabajo y entorno fijados. Los argumentos y variables enviados por la API deben coincidir exactamente.
+- **Resolución del Ejecutable:** La ruta del ejecutable se canonicaliza con `realpath`; los hijos se inician sin shell y usando solo los argumentos aprobados.
+- **Confinamiento de Rutas:** Solo se permiten rutas existentes dentro de directorios configurados con `--allow-dir`. Los enlaces simbólicos se resuelven antes de autorizar. Sin directorios configurados, el acceso se deniega.
+- **Alcance:** Esta lista blanca restringe lo que el endpoint del bridge puede iniciar; no convierte un proceso aprobado en código seguro. Fija paquetes y versiones en la configuración y, para código de terceros, usa un contenedor sin red ni montajes sensibles.
 - **Timeouts JSON-RPC:** Límite estricto de 10 segundos por llamada para evitar bloqueos por procesos colgados.
+
+Ejemplo de configuración local (ajusta rutas y versión al paquete inspeccionado):
+
+```bash
+export NEXORA_MCP_SERVERS='[{"id":"filesystem","name":"Filesystem","command":"/usr/bin/node","args":["/opt/mcp/filesystem/1.2.3/dist/index.js"],"cwd":"/workspace","env":{}}]'
+node bridge/dist/cli.js --allow-dir /workspace
+```
+
+Usa rutas absolutas para el ejecutable y el directorio, fija versiones en los argumentos y conserva los secretos solo en la configuración local. Registrar un servidor en la interfaz no lo autoriza en el bridge: cada definición debe aprobarse explícitamente en la configuración local.
 
 ---
 
@@ -265,3 +276,4 @@ docker compose up -d --build
 ## 📄 Licencia
 
 Este proyecto está bajo la licencia [MIT](LICENSE). Libre para uso personal y comercial.
+

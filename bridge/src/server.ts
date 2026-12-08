@@ -6,7 +6,7 @@ import { BridgeConfig, SpawnRequest, JSONRPCRequest } from './types.js';
 
 export function createBridgeServer(config: BridgeConfig) {
   const fastify = Fastify({ logger: false });
-  const sandbox = new SecuritySandbox(config.authorizedDirectories);
+  const sandbox = new SecuritySandbox(config.authorizedDirectories, config.authorizedMcpServers || []);
   const processManager = new MCPProcessManager(sandbox);
 
   // Setup CORS to allow NEXORA frontend & backend requests
@@ -132,3 +132,6 @@ export function createBridgeServer(config: BridgeConfig) {
 
   return { fastify, processManager, sandbox };
 }
+
+
+
