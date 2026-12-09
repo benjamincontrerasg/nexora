@@ -199,6 +199,7 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
                       error={errors.role?.message}
                       options={[
                         { value: 'Architect', label: 'Architect (Análisis y Diseño)', description: 'Diseño técnico, estructura de sistemas y APIs' },
+                        { value: 'Designer', label: 'Designer (Experiencia e Interfaces)', description: 'Diseño de producto, UX/UI, flujos y sistemas visuales' },
                         { value: 'Developer', label: 'Developer (Implementación y Tests)', description: 'Codificación, tests unitarios y refactorización' },
                         { value: 'Reviewer', label: 'Revisor (auditoría y seguridad)', description: 'Revisa código y las políticas definidas' },
                         { value: 'Research', label: 'Research (Investigación y Docs)', description: 'Búsqueda web, extracción y síntesis documental' },

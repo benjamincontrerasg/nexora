@@ -93,33 +93,8 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
         {nodeType === 'agent' && (
           <div className="space-y-4">
             <div>
-              <label className="block text-caption font-medium text-fg-secondary mb-1">
-                Agente Autónomo Responsable
-              </label>
-              <Select
-                value={data.agentId || ''}
-                onChange={(e) => {
-                  const agent = agents.find((item) => item.id === e.target.value);
-                  onUpdate(selectedNode.id, {
-                    ...data,
-                    agentId: e.target.value,
-                    providerId: agent?.providerId,
-                    modelId: agent?.modelId,
-                  });
-                }}
-              >
-                <option value="">Selecciona un agente...</option>
-                {agents.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.role})
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div>
               <label className="block text-caption font-medium text-fg-secondary mb-2">
-                Proveedor de IA para este nodo
+                1. Elige un proveedor de IA
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {providers.map((provider) => {
@@ -157,7 +132,7 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
             {selectedProvider && (
               <div>
                 <label className="block text-caption font-medium text-fg-secondary mb-1">
-                  Modelo
+                  2. Elige el modelo
                 </label>
                 <Select
                   value={selectedModelId || ''}
@@ -172,6 +147,46 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
                 </p>
               </div>
             )}
+
+            {!selectedProvider && (
+              <p className="rounded-buttons border border-border-default bg-bg-surface p-3 text-caption text-fg-muted">
+                Selecciona un proveedor para ver sus modelos y asignar un rol.
+              </p>
+            )}
+
+            <div>
+              <label className="block text-caption font-medium text-fg-secondary mb-1">
+                3. Asigna un rol / perfil
+              </label>
+              <Select
+                value={data.agentId || ''}
+                disabled={!selectedProvider}
+                onChange={(e) => {
+                  const agent = agents.find((item) => item.id === e.target.value);
+                  const providerId = data.providerId || agent?.providerId;
+                  const modelId = data.modelId || (
+                    providerId === agent?.providerId ? agent?.modelId : undefined
+                  );
+                  onUpdate(selectedNode.id, {
+                    ...data,
+                    label: !data.label || data.label === 'Agente IA' ? agent?.role || 'Agente IA' : data.label,
+                    agentId: e.target.value,
+                    providerId,
+                    modelId,
+                  });
+                }}
+              >
+                <option value="">Selecciona un rol disponible...</option>
+                {agents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.role} · {a.name}
+                  </option>
+                ))}
+              </Select>
+              <p className="mt-1 text-caption text-fg-muted">
+                Los perfiles creados en Agentes se pueden asignar al modelo elegido, por ejemplo Developer con Ollama o Claude.
+              </p>
+            </div>
           </div>
         )}
 

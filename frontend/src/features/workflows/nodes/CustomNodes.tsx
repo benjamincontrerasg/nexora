@@ -134,26 +134,9 @@ export const AgentNode = memo((props: any) => {
   }, []);
   
   const isExpanded = data?.isExpanded ?? internalExpanded;
-  const label = (data?.label || '').toLowerCase();
-  const agentId = (data?.agentId || '').toLowerCase();
   const assignedAgent = agents.find((agent) => agent.id === data?.agentId);
 
-  const providerId =
-    data?.providerId ||
-    assignedAgent?.providerId ||
-    (label.includes('architect') || agentId.includes('architect')
-      ? 'openai'
-      : label.includes('developer') || agentId.includes('developer')
-      ? 'anthropic'
-      : label.includes('reviewer') || agentId.includes('reviewer')
-      ? 'openai'
-      : label.includes('research') || agentId.includes('research')
-      ? 'gemini'
-      : label.includes('coordinator') || agentId.includes('coordinator')
-      ? 'anthropic'
-      : label.includes('ollama') || agentId.includes('ollama')
-      ? 'ollama'
-      : 'anthropic');
+  const providerId = data?.providerId || assignedAgent?.providerId;
 
   const isClaude = providerId === 'anthropic';
   const isOpenAI = providerId === 'openai';
@@ -427,12 +410,14 @@ export const AgentNode = memo((props: any) => {
               ? 'bg-bg-surface border-border-default'
               : 'bg-bg-card/70 border-border-default'
           }`}>
-            <ProviderLogo
-              providerId={providerId}
-              size="sm"
-              showBackground={false}
-              active={isCurrentlyDraggingOrPressed}
-            />
+              {providerId ? (
+                <ProviderLogo
+                  providerId={providerId}
+                  size="sm"
+                  showBackground={false}
+                  active={isCurrentlyDraggingOrPressed}
+                />
+              ) : <Bot className="h-4 w-4 text-fg-muted" />}
             <span className={`font-mono capitalize text-caption ${
               isClaude
                 ? 'text-fg-secondary font-medium'
@@ -444,7 +429,7 @@ export const AgentNode = memo((props: any) => {
                 ? 'text-fg-brand font-[510]'
                 : 'text-fg-secondary'
             }`}>
-              {isClaude ? 'Claude' : isOpenAI ? 'OpenAI' : isOllama ? 'Ollama' : isGemini ? 'Gemini' : providerId}
+              {isClaude ? 'Claude' : isOpenAI ? 'OpenAI' : isOllama ? 'Ollama' : isGemini ? 'Gemini' : providerId || 'Elige una IA'}
             </span>
           </div>
           {data?.agentId && (
