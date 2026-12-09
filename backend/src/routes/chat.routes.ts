@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { chatService } from '../services/chat.service.js';
 import { sendMessageSchema, respondApprovalSchema } from '../lib/validators.js';
+import { requireRole } from '../lib/auth.js';
 
 export async function chatRoutes(fastify: FastifyInstance) {
   fastify.get('/chat/conversations', async () => {
@@ -35,17 +36,19 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
   fastify.post<{ Params: { id: string }; Body: { content: string } }>(
     '/chat/conversations/:id/messages',
+    { preHandler: requireRole('owner', 'admin', 'developer') },
     async (req) => {
       const parsed = sendMessageSchema.parse(req.body);
-      return chatService.sendMessage(req.params.id, parsed.content);
+      return chatService.sendMessage(req.params.id, parsed.content, req.authUser!.organizationId);
     }
   );
 
   fastify.post<{ Params: { id: string }; Body: { approved: boolean } }>(
     '/chat/approvals/:id/respond',
+    { preHandler: requireRole('owner', 'admin') },
     async (req) => {
       const parsed = respondApprovalSchema.parse(req.body);
-      return chatService.respondApproval(req.params.id, parsed.approved);
+      return chatService.respondApproval(req.params.id, parsed.approved, req.authUser!.organizationId);
     }
   );
 }

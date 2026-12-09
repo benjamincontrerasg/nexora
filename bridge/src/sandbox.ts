@@ -1,92 +1,110 @@
 import path from 'path';
 import fs from 'fs';
+import { AuthorizedMcpServer, SpawnRequest } from './types.js';
 
-// Whitelist of permitted command binaries for MCP runtime execution
-const ALLOWED_COMMANDS = new Set([
-  'npx',
-  'npx.cmd',
-  'node',
-  'node.exe',
-  'python',
-  'python.exe',
-  'python3',
-  'python3.exe',
-  'uvx',
-  'uvx.exe',
-  'docker',
-  'docker.exe',
-  'git',
-  'git.exe',
-]);
+type ValidationResult = { valid: true; server: AuthorizedMcpServer } | { valid: false; reason: string };
 
-// Dangerous argument patterns that could execute arbitrary code or bypass sandbox
-const FORBIDDEN_ARG_PATTERNS = [
-  /^-c$/i,
-  /^-e$/i,
-  /^--eval$/i,
-  /^-v$/i,
-  /^--volume$/i,
-  /^--mount$/i,
-  /^--privileged$/i,
-  /^--net=host$/i,
-  /^--network=host$/i,
-  /^--pid=host$/i,
-];
+function realPath(targetPath: string): string | undefined {
+  try {
+    return fs.realpathSync.native(path.resolve(targetPath));
+  } catch {
+    return undefined;
+  }
+}
+
+function sameRecord(left: Record<string, string>, right: Record<string, string>): boolean {
+  const leftKeys = Object.keys(left).sort();
+  const rightKeys = Object.keys(right).sort();
+  return leftKeys.length === rightKeys.length &&
+    leftKeys.every((key, index) => key === rightKeys[index] && left[key] === right[key]);
+}
 
 export class SecuritySandbox {
   private authorizedDirs: string[];
+  private readonly authorizedServers: AuthorizedMcpServer[];
 
-  constructor(authorizedDirs: string[] = []) {
-    this.authorizedDirs = authorizedDirs.map((d) => path.resolve(d));
+  constructor(authorizedDirs: string[] = [], authorizedServers: AuthorizedMcpServer[] = []) {
+    this.authorizedDirs = this.resolveAuthorizedDirectories(authorizedDirs);
+    this.authorizedServers = authorizedServers.map((server) => this.resolveAuthorizedServer(server));
+  }
+
+  private resolveAuthorizedDirectories(dirs: string[]): string[] {
+    return dirs.map((dir) => {
+      const resolved = realPath(dir);
+      if (!resolved || !fs.statSync(resolved).isDirectory()) {
+        throw new Error(`Directorio autorizado inexistente o inválido: '${dir}'.`);
+      }
+      return resolved;
+    });
+  }
+
+  private resolveAuthorizedServer(server: AuthorizedMcpServer): AuthorizedMcpServer {
+    if (!path.isAbsolute(server.command)) {
+      throw new Error(`El ejecutable autorizado para '${server.id}' debe ser una ruta absoluta.`);
+    }
+    const command = realPath(server.command);
+    if (!command || !fs.statSync(command).isFile()) {
+      throw new Error(`El ejecutable autorizado para '${server.id}' no existe o no es un archivo.`);
+    }
+    const cwd = realPath(server.cwd);
+    if (!cwd || !fs.statSync(cwd).isDirectory()) {
+      throw new Error(`El directorio de trabajo autorizado para '${server.id}' no existe.`);
+    }
+    return { ...server, command, cwd, args: [...server.args], env: { ...(server.env || {}) } };
   }
 
   public setAuthorizedDirectories(dirs: string[]) {
-    this.authorizedDirs = dirs.map((d) => path.resolve(d));
+    this.authorizedDirs = this.resolveAuthorizedDirectories(dirs);
   }
 
   public getAuthorizedDirectories(): string[] {
     return [...this.authorizedDirs];
   }
 
-  public validateCommand(command: string, args: string[] = []): { valid: boolean; reason?: string } {
-    const baseCmd = path.basename(command).toLowerCase();
-    if (!ALLOWED_COMMANDS.has(baseCmd)) {
-      return {
-        valid: false,
-        reason: `Comando '${command}' no permitido por política de Sandbox Zero-Trust. Comandos autorizados: ${Array.from(ALLOWED_COMMANDS).join(', ')}`,
-      };
+  public validateServer(request: SpawnRequest): ValidationResult {
+    const approved = this.authorizedServers.find((server) => server.id === request.id);
+    if (!approved) {
+      return { valid: false, reason: `Servidor MCP '${request.id}' no permitido por política de Sandbox: no está en la lista de configuraciones autorizadas.` };
     }
 
-    // Validate arguments to prevent inline code execution or volume mounts
-    for (const arg of args) {
-      for (const pattern of FORBIDDEN_ARG_PATTERNS) {
-        if (pattern.test(arg.trim())) {
-          return {
-            valid: false,
-            reason: `Argumento prohibido '${arg}' detectado. Por motivos de seguridad Zero-Trust, argumentos de evaluación directa o escape (-c, -e, --eval, montajes de volumen) están bloqueados.`,
-          };
-        }
-      }
+    const requestCommand = realPath(request.command);
+    const requestCwd = request.cwd ? realPath(request.cwd) : undefined;
+    const requestArgs = request.args || [];
+    const requestEnv = request.env || {};
+    const approvedEnv = approved.env || {};
+    const exactMatch = request.name === approved.name &&
+      requestCommand === approved.command &&
+      requestCwd === approved.cwd &&
+      requestArgs.length === approved.args.length &&
+      requestArgs.every((arg, index) => arg === approved.args[index]) &&
+      sameRecord(requestEnv, approvedEnv);
+
+    if (!exactMatch) {
+      return { valid: false, reason: `La configuración del servidor MCP '${request.id}' no coincide exactamente con la aprobada localmente.` };
     }
 
-    return { valid: true };
+    const pathCheck = this.validatePath(approved.cwd);
+    if (!pathCheck.valid) return { valid: false, reason: pathCheck.reason || 'Directorios de trabajo fuera del sandbox autorizado.' };
+    return { valid: true, server: approved };
   }
 
   public validatePath(targetPath: string): { valid: boolean; reason?: string } {
-    if (this.authorizedDirs.length === 0) {
-      // If no directories restricted, allow current working dir
-      return { valid: true };
+    const resolved = targetPath ? realPath(targetPath) : undefined;
+    if (!resolved) {
+      return { valid: false, reason: `Ruta '${targetPath}' inexistente o no resoluble.` };
     }
 
-    const resolved = path.resolve(targetPath);
-    const isAuthorized = this.authorizedDirs.some(
-      (dir) => resolved === dir || resolved.startsWith(dir + path.sep)
-    );
+    const isAuthorized = this.authorizedDirs.some((dir) => {
+      const relative = path.relative(dir, resolved);
+      return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+    });
 
     if (!isAuthorized) {
       return {
         valid: false,
-        reason: `Ruta '${targetPath}' fuera del sandbox autorizado. Directorios permitidos: ${this.authorizedDirs.join('; ')}`,
+        reason: this.authorizedDirs.length === 0
+          ? `Ruta '${targetPath}' denegada: no hay directorios autorizados configurados.`
+          : `Ruta '${targetPath}' fuera del sandbox autorizado. Directorios permitidos: ${this.authorizedDirs.join('; ')}`,
       };
     }
 

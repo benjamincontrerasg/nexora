@@ -6,7 +6,7 @@ import { BridgeConfig, SpawnRequest, JSONRPCRequest } from './types.js';
 
 export function createBridgeServer(config: BridgeConfig) {
   const fastify = Fastify({ logger: false });
-  const sandbox = new SecuritySandbox(config.authorizedDirectories);
+  const sandbox = new SecuritySandbox(config.authorizedDirectories, config.authorizedMcpServers || []);
   const processManager = new MCPProcessManager(sandbox);
 
   // Setup CORS to allow NEXORA frontend & backend requests
@@ -115,6 +115,15 @@ export function createBridgeServer(config: BridgeConfig) {
     }
   });
 
+  fastify.post<{ Body: { processId: string; notification: { jsonrpc: '2.0'; method: string; params?: unknown } } }>('/mcp/notify', async (req, reply) => {
+    try {
+      processManager.notifyProcess(req.body.processId, req.body.notification);
+      return { success: true };
+    } catch (err: any) {
+      return reply.status(400).send({ error: err.message || 'Error al notificar al proceso MCP' });
+    }
+  });
+
   // Stop MCP Process
   fastify.post<{ Body: { id: string } }>('/mcp/stop', async (req) => {
     const success = processManager.stopProcess(req.body.id);
@@ -132,3 +141,6 @@ export function createBridgeServer(config: BridgeConfig) {
 
   return { fastify, processManager, sandbox };
 }
+
+
+

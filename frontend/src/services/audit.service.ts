@@ -60,7 +60,7 @@ const mockAuditLogs: AuditLogItem[] = [
 
 export const auditService = {
   async getLogs(options: { limit?: number; action?: string } = {}): Promise<AuditLogItem[]> {
-    if (import.meta.env.VITE_USE_MOCK !== 'false') {
+    if (import.meta.env.VITE_USE_MOCK === 'true') {
       let filtered = [...mockAuditLogs];
       if (options.action) {
         filtered = filtered.filter((l) => l.action === options.action);

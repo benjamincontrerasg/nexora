@@ -11,7 +11,13 @@ function parseArgs(): BridgeConfig {
   let backendUrl = 'http://localhost:3001';
   let allowStdioExecution = true;
   let token = process.env.BRIDGE_TOKEN || undefined;
-  const authorizedDirectories: string[] = [process.cwd()];
+  const authorizedDirectories: string[] = [];
+  let authorizedMcpServers: BridgeConfig['authorizedMcpServers'] = [];
+  if (process.env.NEXORA_MCP_SERVERS) {
+    const parsed: unknown = JSON.parse(process.env.NEXORA_MCP_SERVERS);
+    if (!Array.isArray(parsed)) throw new Error('NEXORA_MCP_SERVERS debe ser un arreglo JSON de servidores autorizados.');
+    authorizedMcpServers = parsed as BridgeConfig['authorizedMcpServers'];
+  }
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -36,6 +42,7 @@ function parseArgs(): BridgeConfig {
     backendUrl,
     allowStdioExecution,
     authorizedDirectories,
+    authorizedMcpServers,
     token,
   };
 }
@@ -79,3 +86,4 @@ async function start() {
 }
 
 start();
+

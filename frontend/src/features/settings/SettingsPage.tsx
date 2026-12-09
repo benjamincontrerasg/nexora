@@ -31,8 +31,12 @@ import { CustomSelect } from '@/components/ui/custom-select';
 import { useSettingsStore } from '@/stores/settings.store';
 import { notificationsService, NotificationChannel } from '@/services/notifications.service';
 import { toast } from '@/stores/toast.store';
+import { useAuthStore } from '@/stores/auth.store';
+import { UserManagementPanel } from './UserManagementPanel';
 
 export const SettingsPage: React.FC = () => {
+  const currentUser = useAuthStore((state) => state.user);
+  const canManageWorkspace = currentUser?.role === 'owner' || currentUser?.role === 'admin';
   const {
     settings,
     updateProfile,
@@ -47,7 +51,7 @@ export const SettingsPage: React.FC = () => {
   } = useSettingsStore();
 
   const [activeTab, setActiveTab] = useState<
-    'profile' | 'appearance' | 'preferences' | 'security' | 'backend' | 'localAgent' | 'notifications'
+    'profile' | 'appearance' | 'preferences' | 'security' | 'backend' | 'localAgent' | 'notifications' | 'users'
   >('security');
 
   const [testResult, setTestResult] = useState<string | null>(null);
@@ -64,8 +68,8 @@ export const SettingsPage: React.FC = () => {
   const [isSendingTest, setIsSendingTest] = useState(false);
 
   React.useEffect(() => {
-    notificationsService.getChannels().then(setChannels).catch(console.error);
-  }, []);
+    if (canManageWorkspace) notificationsService.getChannels().then(setChannels).catch(console.error);
+  }, [canManageWorkspace]);
 
   const handleAddChannel = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,7 +161,10 @@ export const SettingsPage: React.FC = () => {
     { id: 'profile', label: 'Perfil de Usuario', icon: User },
     { id: 'preferences', label: 'Preferencias', icon: Sliders },
     { id: 'appearance', label: 'Apariencia & Tema', icon: Palette },
-    { id: 'notifications', label: 'Notificaciones', icon: Bell },
+    ...(canManageWorkspace ? [
+      { id: 'notifications' as const, label: 'Notificaciones', icon: Bell },
+      { id: 'users' as const, label: 'Cuentas y permisos', icon: User },
+    ] : []),
   ] as const;
 
   return (
@@ -782,6 +789,8 @@ export const SettingsPage: React.FC = () => {
               </CardContent>
             </Card>
           )}
+
+          {activeTab === 'users' && canManageWorkspace && <UserManagementPanel />}
         </div>
       </div>
     </div>

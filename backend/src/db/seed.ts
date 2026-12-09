@@ -10,34 +10,10 @@ import {
   initialSettings,
 } from './seed-data.js';
 import { eq } from 'drizzle-orm';
-import { sqlite } from './connection.js';
+import bcrypt from 'bcryptjs';
 
 export async function seedDatabase() {
   console.log('[Seed] Checking database state...');
-
-  // Ensure agent_memories table exists
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS agent_memories (
-      id TEXT PRIMARY KEY,
-      agent_id TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
-      content TEXT NOT NULL,
-      metadata TEXT,
-      embedding TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS audit_logs (
-      id TEXT PRIMARY KEY,
-      user_id TEXT,
-      user_email TEXT,
-      action TEXT NOT NULL,
-      resource TEXT NOT NULL,
-      ip TEXT,
-      status TEXT NOT NULL DEFAULT 'success',
-      details TEXT,
-      timestamp TEXT NOT NULL
-    );
-  `);
 
   // 1. Providers and Models
   const existingProviders = db.select().from(schema.providers).all();
@@ -331,6 +307,20 @@ export async function seedDatabase() {
       id: 'default',
       data: JSON.stringify(initialSettings),
       updatedAt: new Date().toISOString(),
+    }).run();
+  }
+
+  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if ((adminEmail || adminPassword) && (!adminEmail || !adminPassword || adminPassword.length < 12)) {
+    throw new Error('Para crear el administrador inicial define ADMIN_EMAIL y una ADMIN_PASSWORD de al menos 12 caracteres.');
+  }
+  if (adminEmail && adminPassword && !db.select().from(schema.users).where(eq(schema.users.email, adminEmail)).get()) {
+    db.insert(schema.users).values({
+      id: 'user-admin-initial', email: adminEmail,
+      name: process.env.ADMIN_NAME || 'NEXORA Administrator', role: 'admin',
+      organizationId: 'org-default', passwordHash: await bcrypt.hash(adminPassword, 12),
+      createdAt: new Date().toISOString(),
     }).run();
   }
 

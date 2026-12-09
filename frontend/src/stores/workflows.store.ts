@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { Workflow, WorkflowNode, WorkflowEdge } from '@/types';
 import { initialWorkflows } from '@/services/mock-data';
 import { generateId } from '@/lib/utils';
+import { workflowsService, isMockMode } from '@/services/workflows.service';
 
 interface WorkflowsState {
   workflows: Workflow[];
@@ -118,6 +119,17 @@ export const useWorkflowsStore = create<WorkflowsState>()(
         if (!target) return;
 
         set({ isSimulating: true });
+
+        if (!isMockMode()) {
+          try {
+            await workflowsService.executeWorkflow(workflowId);
+            set({ isSimulating: false, activeExecutionNodeId: null });
+          } catch (error) {
+            set({ isSimulating: false, activeExecutionNodeId: null });
+            throw error;
+          }
+          return;
+        }
 
         // Iterate sequentially through the nodes to simulate visual execution
         const nodeOrder = ['node-start', 'node-architect', 'node-dev', 'node-reviewer', 'node-condition', 'node-approval', 'node-output', 'node-end'];

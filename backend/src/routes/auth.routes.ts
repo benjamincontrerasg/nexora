@@ -1,155 +1,65 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { signJWT, verifyJWT, AuthUser } from '../lib/jwt.js';
+import bcrypt from 'bcryptjs';
+import { eq } from 'drizzle-orm';
+import { db } from '../db/connection.js';
+import * as schema from '../db/schema.js';
+import { signJWT } from '../lib/jwt.js';
 import { auditService } from '../services/audit.service.js';
 import { createRateLimiter } from '../lib/rate-limiter.js';
+import { requireAuth } from '../lib/auth.js';
+import { config } from '../config.js';
 
-const authRateLimiter = createRateLimiter({
-  maxRequests: 10,
-  windowMs: 60_000,
-});
-
-const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
-});
-
+const loginSchema = z.object({ email: z.string().email('Email inválido'), password: z.string().min(6) });
 const registerSchema = z.object({
   email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
+  password: z.string().min(12, 'La contraseña debe tener al menos 12 caracteres'),
   name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
-  role: z.enum(['owner', 'admin', 'developer', 'viewer']).default('developer'),
 });
 
-// Demo accounts in memory / seed
-const DEMO_USERS: Record<string, AuthUser & { password: string }> = {
-  'admin@NEXORA.dev': {
-    id: 'user-admin-01',
-    email: 'admin@NEXORA.dev',
-    name: 'Administrador NEXORA',
-    role: 'admin',
-    password: 'admin123',
-    organizationId: 'org-default',
-  },
-  'dev@NEXORA.dev': {
-    id: 'user-dev-01',
-    email: 'dev@NEXORA.dev',
-    name: 'Developer NEXORA',
-    role: 'developer',
-    password: 'dev123',
-    organizationId: 'org-default',
-  },
-};
-
 export async function authRoutes(fastify: FastifyInstance) {
-  fastify.post('/auth/login', { preHandler: [authRateLimiter] }, async (req, reply) => {
+  const loginIpRateLimiter = createRateLimiter({ maxRequests: 10, windowMs: 60_000 });
+  const loginAccountRateLimiter = createRateLimiter({
+    maxRequests: 5,
+    windowMs: 15 * 60_000,
+    keyGenerator: (req) => {
+      const body = req.body as { email?: unknown } | undefined;
+      const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+      return `login-account:${email || req.ip}`;
+    },
+  });
+  const registrationRateLimiter = createRateLimiter({ maxRequests: 5, windowMs: 15 * 60_000 });
+
+  fastify.post('/auth/login', { preHandler: [loginIpRateLimiter, loginAccountRateLimiter] }, async (req, reply) => {
     const parsed = loginSchema.parse(req.body);
-    const existing = DEMO_USERS[parsed.email.toLowerCase()];
-
-    if (!existing || existing.password !== parsed.password) {
-      await auditService.log({
-        userEmail: parsed.email,
-        action: 'auth.login',
-        resource: 'system:auth',
-        ip: req.ip,
-        status: 'failure',
-        details: { reason: 'Credenciales inválidas' },
-      });
-
-      return reply.status(401).send({
-        code: 'INVALID_CREDENTIALS',
-        message: 'Credenciales inválidas. Usa admin@NEXORA.dev / admin123 para desarrollo.',
-      });
+    const userRow = db.select().from(schema.users).where(eq(schema.users.email, parsed.email.toLowerCase())).get();
+    if (!userRow || !(await bcrypt.compare(parsed.password, userRow.passwordHash))) {
+      await auditService.log({ userEmail: parsed.email, action: 'auth.login', resource: 'system:auth', ip: req.ip, status: 'failure', details: { reason: 'Credenciales inválidas' } });
+      return reply.status(401).send({ code: 'INVALID_CREDENTIALS', message: 'Credenciales inválidas.' });
     }
-
-    const { password, ...user } = existing;
+    const user = { id: userRow.id, email: userRow.email, name: userRow.name, role: userRow.role as 'owner' | 'admin' | 'developer' | 'viewer', organizationId: userRow.organizationId };
     const token = signJWT(user);
-
-    await auditService.log({
-      userId: user.id,
-      userEmail: user.email,
-      action: 'auth.login',
-      resource: 'system:auth',
-      ip: req.ip,
-      status: 'success',
-      details: { role: user.role },
-    });
-
-    return {
-      success: true,
-      token,
-      user,
-    };
+    await auditService.log({ userId: user.id, userEmail: user.email, action: 'auth.login', resource: 'system:auth', ip: req.ip, status: 'success', details: { role: user.role } });
+    return { success: true, token, user };
   });
 
-  fastify.post('/auth/register', { preHandler: [authRateLimiter] }, async (req, reply) => {
+  fastify.post('/auth/register', { preHandler: [registrationRateLimiter] }, async (req, reply) => {
+    if (!config.allowPublicRegistration) {
+      return reply.status(403).send({ code: 'REGISTRATION_DISABLED', message: 'El registro público está deshabilitado.' });
+    }
     const parsed = registerSchema.parse(req.body);
-    const emailNorm = parsed.email.toLowerCase();
-
-    if (DEMO_USERS[emailNorm]) {
-      return reply.status(409).send({
-        code: 'USER_EXISTS',
-        message: 'El usuario ya se encuentra registrado.',
-      });
+    const email = parsed.email.toLowerCase();
+    if (db.select().from(schema.users).where(eq(schema.users.email, email)).get()) {
+      return reply.status(409).send({ code: 'USER_EXISTS', message: 'El usuario ya se encuentra registrado.' });
     }
-
-    const newUser: AuthUser & { password: string } = {
-      id: `user-${Date.now()}`,
-      email: emailNorm,
-      name: parsed.name,
-      role: parsed.role,
-      password: parsed.password,
-      organizationId: 'org-default',
-    };
-
-    DEMO_USERS[emailNorm] = newUser;
-    const { password, ...user } = newUser;
+    const user = { id: crypto.randomUUID(), email, name: parsed.name, role: 'viewer' as const, organizationId: 'org-default' };
+    db.insert(schema.users).values({ ...user, passwordHash: await bcrypt.hash(parsed.password, 12), createdAt: new Date().toISOString() }).run();
     const token = signJWT(user);
-
-    await auditService.log({
-      userId: user.id,
-      userEmail: user.email,
-      action: 'auth.register',
-      resource: 'system:auth',
-      ip: req.ip,
-      status: 'success',
-      details: { role: user.role },
-    });
-
-    return {
-      success: true,
-      token,
-      user,
-    };
+    await auditService.log({ userId: user.id, userEmail: user.email, action: 'auth.register', resource: 'system:auth', ip: req.ip, status: 'success', details: { role: user.role } });
+    return { success: true, token, user };
   });
 
-  fastify.get('/auth/me', async (req, reply) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return reply.status(401).send({
-        code: 'UNAUTHORIZED',
-        message: 'Cabecera Authorization Bearer requerida.',
-      });
-    }
-
-    const token = authHeader.substring(7);
-    const payload = verifyJWT(token);
-
-    if (!payload) {
-      return reply.status(401).send({
-        code: 'INVALID_TOKEN',
-        message: 'Token JWT inválido o expirado.',
-      });
-    }
-
-    return {
-      user: {
-        id: payload.id,
-        email: payload.email,
-        name: payload.name,
-        role: payload.role,
-        organizationId: payload.organizationId,
-      },
-    };
+  fastify.get('/auth/me', { preHandler: requireAuth }, async (req) => {
+    return { user: req.authUser };
   });
 }

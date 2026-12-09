@@ -4,6 +4,9 @@ import { analyticsService } from '../analytics.service.js';
 import { workflowService } from '../workflow.service.js';
 import { wsManager } from '../websocket.service.js';
 import { seedDatabase } from '../../db/seed.js';
+import { db } from '../../db/connection.js';
+import * as schema from '../../db/schema.js';
+import { eq } from 'drizzle-orm';
 
 describe('Core Orchestrator Services Unit & Integration Tests', () => {
   beforeEach(async () => {
@@ -81,9 +84,10 @@ describe('Core Orchestrator Services Unit & Integration Tests', () => {
         readyState: 1, // WebSocket.OPEN
         send: () => {},
         on: () => {},
+        close: () => {},
       };
 
-      wsManager.registerClient(mockSocket);
+      wsManager.registerClient(mockSocket, 'test-user', 'org-default', 'developer', Math.floor(Date.now() / 1000) + 60);
       expect(wsManager.getClientCount()).toBeGreaterThan(0);
 
       wsManager.removeClient(mockSocket);
@@ -91,6 +95,16 @@ describe('Core Orchestrator Services Unit & Integration Tests', () => {
     });
 
     it('broadcasts real-time events to connected clients', () => {
+      const userId = `ws-manager-${crypto.randomUUID()}`;
+      db.insert(schema.users).values({
+        id: userId,
+        email: `${userId}@example.test`,
+        name: 'WebSocket manager test',
+        role: 'developer',
+        passwordHash: 'test-only',
+        organizationId: 'org-default',
+        createdAt: new Date().toISOString(),
+      }).run();
       let sentMessage: string | null = null;
       const mockSocket: any = {
         readyState: 1,
@@ -98,10 +112,11 @@ describe('Core Orchestrator Services Unit & Integration Tests', () => {
           sentMessage = data;
         },
         on: () => {},
+        close: () => {},
       };
 
-      wsManager.registerClient(mockSocket);
-      wsManager.broadcast('workflow.progress', { executionId: 'test-exec-1', step: 'compile' });
+      wsManager.registerClient(mockSocket, userId, 'org-default', 'developer', Math.floor(Date.now() / 1000) + 60);
+      wsManager.broadcast('workflow.progress', { executionId: 'test-exec-1', step: 'compile' }, 'org-default');
 
       expect(sentMessage).not.toBeNull();
       const parsed = JSON.parse(sentMessage!);
@@ -109,6 +124,7 @@ describe('Core Orchestrator Services Unit & Integration Tests', () => {
       expect(parsed.payload.executionId).toBe('test-exec-1');
 
       wsManager.removeClient(mockSocket);
+      db.delete(schema.users).where(eq(schema.users.id, userId)).run();
     });
   });
 });

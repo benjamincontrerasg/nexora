@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { chatService } from '../chat.service.js';
+import { mcpService } from '../mcp.service.js';
 
 describe('Chat & Multi-Agent Orchestration Service', () => {
   it('retrieves conversations with messages and participant agents', async () => {
@@ -20,7 +21,10 @@ describe('Chat & Multi-Agent Orchestration Service', () => {
   });
 
   it('processes human approval for write tools', async () => {
+    const callTool = vi.spyOn(mcpService, 'callTool').mockResolvedValue({ content: [{ type: 'text', text: 'written' }] });
     const res = await chatService.respondApproval('appr-501', true);
     expect(res.success).toBe(true);
+    expect(callTool).toHaveBeenCalledWith('mcp-filesystem', 'write_file', expect.any(Object), true);
+    callTool.mockRestore();
   });
 });

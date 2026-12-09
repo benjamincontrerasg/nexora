@@ -10,7 +10,7 @@ class WebSocketService {
   private mockMode = true;
 
   constructor() {
-    this.mockMode = import.meta.env.VITE_USE_MOCK !== 'false';
+    this.mockMode = import.meta.env.VITE_USE_MOCK === 'true';
   }
 
   public connect(url: string = import.meta.env.VITE_WS_URL || 'wss://api.NEXORA.dev/ws') {
@@ -19,6 +19,9 @@ class WebSocketService {
       return;
     }
 
+    const token = typeof window !== 'undefined' ? localStorage.getItem('NEXORA-token') : null;
+    if (!token) return;
+
     if (this.ws?.readyState === WebSocket.OPEN || this.isConnecting) {
       return;
     }
@@ -26,7 +29,7 @@ class WebSocketService {
     this.isConnecting = true;
 
     try {
-      this.ws = new WebSocket(url);
+      this.ws = new WebSocket(url, ['nexora', `nexora.bearer.${token}`]);
 
       this.ws.onopen = () => {
         this.isConnecting = false;
@@ -45,7 +48,9 @@ class WebSocketService {
       this.ws.onclose = () => {
         this.isConnecting = false;
         this.ws = null;
-        setTimeout(() => this.connect(url), this.reconnectInterval);
+        if (typeof window !== 'undefined' && localStorage.getItem('NEXORA-token')) {
+          setTimeout(() => this.connect(url), this.reconnectInterval);
+        }
       };
 
       this.ws.onerror = (err) => {

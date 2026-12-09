@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+if (typeof window !== 'undefined' && localStorage.getItem('NEXORA-token')?.startsWith('jwt-dev-token-')) {
+  localStorage.removeItem('NEXORA-token');
+}
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -15,32 +19,29 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  notice: string | null;
 
   login: (email: string, password: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string) => Promise<boolean>;
   logout: () => void;
-  setDemoUser: (role: 'admin' | 'developer' | 'viewer') => void;
   clearError: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
-      user: {
-        id: 'usr-admin-default',
-        email: 'admin@NEXORA.dev',
-        name: 'Administrador SecOps',
-        role: 'admin',
-        organizationId: 'org-default',
-      },
-      token: 'jwt-dev-token-default-admin',
-      isAuthenticated: true,
+      user: null,
+      token: null,
+      isAuthenticated: false,
       isLoading: false,
       error: null,
+      notice: null,
 
       login: async (email: string, password: string) => {
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, notice: null });
         try {
-          const res = await fetch('http://localhost:3001/auth/login', {
+          const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001/v1';
+          const res = await fetch(`${apiBase.replace(/\/v1\/?$/, '')}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password }),
@@ -53,6 +54,18 @@ export const useAuthStore = create<AuthState>()(
           }
 
           const data = await res.json();
+          if (data.user?.role === 'viewer') {
+            if (typeof window !== 'undefined') localStorage.removeItem('NEXORA-token');
+            set({
+              user: null,
+              token: null,
+              isAuthenticated: false,
+              isLoading: false,
+              error: null,
+              notice: 'Tu cuenta está pendiente de aprobación por un administrador. Podrás acceder cuando te asignen un rol.',
+            });
+            return false;
+          }
           if (typeof window !== 'undefined') {
             localStorage.setItem('NEXORA-token', data.token);
           }
@@ -63,31 +76,43 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             isLoading: false,
             error: null,
+            notice: null,
           });
           return true;
         } catch (err: any) {
-          // Fallback offline / desarrollo
-          if (email === 'admin@NEXORA.dev' && password === 'admin123') {
-            const mockUser: AuthUser = {
-              id: 'usr-admin-default',
-              email: 'admin@NEXORA.dev',
-              name: 'Administrador SecOps',
-              role: 'admin',
-            };
-            const mockToken = 'jwt-dev-token-default-admin';
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('NEXORA-token', mockToken);
-            }
-            set({
-              user: mockUser,
-              token: mockToken,
-              isAuthenticated: true,
-              isLoading: false,
-              error: null,
-            });
-            return true;
+          set({ isLoading: false, error: err.message || 'Error al conectar con el servidor de autenticación' });
+          return false;
+        }
+      },
+
+      register: async (name: string, email: string, password: string) => {
+        set({ isLoading: true, error: null, notice: null });
+        try {
+          const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001/v1';
+          const res = await fetch(`${apiBase.replace(/\/v1\/?$/, '')}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({ message: 'No se pudo crear la cuenta' }));
+            set({ isLoading: false, error: err.message || 'No se pudo crear la cuenta' });
+            return false;
           }
 
+          const data = await res.json();
+          if (typeof window !== 'undefined') localStorage.removeItem('NEXORA-token');
+          set({
+            user: null,
+            token: null,
+            isAuthenticated: false,
+            isLoading: false,
+            error: null,
+            notice: 'Tu cuenta fue creada y está pendiente de aprobación por un administrador. Podrás acceder cuando te asignen un rol.',
+          });
+          return true;
+        } catch (err: any) {
           set({ isLoading: false, error: err.message || 'Error al conectar con el servidor de autenticación' });
           return false;
         }
@@ -102,46 +127,24 @@ export const useAuthStore = create<AuthState>()(
           token: null,
           isAuthenticated: false,
           error: null,
+          notice: null,
         });
       },
 
-      setDemoUser: (role: 'admin' | 'developer' | 'viewer') => {
-        const rolesMap: Record<string, AuthUser> = {
-          admin: {
-            id: 'usr-admin-default',
-            email: 'admin@NEXORA.dev',
-            name: 'Administrador SecOps',
-            role: 'admin',
-          },
-          developer: {
-            id: 'usr-dev-01',
-            email: 'dev@NEXORA.dev',
-            name: 'Ingeniero de Agentes',
-            role: 'developer',
-          },
-          viewer: {
-            id: 'usr-viewer-01',
-            email: 'auditor@NEXORA.dev',
-            name: 'Auditor Externo',
-            role: 'viewer',
-          },
-        };
-
-        const u = rolesMap[role] || rolesMap.admin;
-        set({
-          user: u,
-          token: `jwt-dev-token-${role}`,
-          isAuthenticated: true,
-        });
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('NEXORA-token', `jwt-dev-token-${role}`);
-        }
-      },
-
-      clearError: () => set({ error: null }),
+      clearError: () => set({ error: null, notice: null }),
     }),
     {
       name: 'NEXORA-auth-storage',
+      version: 2,
+      migrate: (_persisted, _version) => ({
+        user: null, token: null, isAuthenticated: false, isLoading: false, error: null,
+      }),
+      partialize: (state) => ({ user: state.user, token: state.token, isAuthenticated: state.isAuthenticated }),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<AuthState>;
+        if (!saved.token || saved.token.startsWith('jwt-dev-token-')) return current;
+        return { ...current, ...saved };
+      },
     }
   )
 );

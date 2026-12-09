@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { seedDatabase } from '../../db/seed.js';
 import { workflowService } from '../workflow.service.js';
 import { mcpService } from '../mcp.service.js';
@@ -121,12 +121,13 @@ describe('End-to-End System Integration Tests', () => {
       expect(newServer.name).toBe('Docker Engine MCP');
 
       // 3. Alternar estado de activación
-      const toggleResult = await mcpService.toggleActivation(newServer.id, true);
-      expect(toggleResult.success).toBe(true);
+      await expect(mcpService.toggleActivation(newServer.id, true)).rejects.toThrow('Autoriza un directorio de trabajo');
 
       // 4. Probar compuerta de aprobación humana (Security Gate)
+      vi.spyOn(mcpService, 'callTool').mockResolvedValue({ content: [{ type: 'text', text: 'approved fixture' }] });
       const approvalResponse = await chatService.respondApproval('appr-501', true);
       expect(approvalResponse.success).toBe(true);
+      vi.restoreAllMocks();
 
       // 5. Limpieza de servidor creado
       const deleteResult = await mcpService.delete(newServer.id);

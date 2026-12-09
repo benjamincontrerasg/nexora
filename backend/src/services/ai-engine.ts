@@ -62,14 +62,7 @@ export class AIEngine {
         }
       } catch (err: any) {
         console.error(`[AI Engine Error with ${agent.providerId}]`, err);
-        return {
-          content: `⚠️ Error al consultar el modelo real (${agent.modelId}): ${err.message}. Verifica tu API Key en la sección "AI Providers".`,
-          thoughtTrace: `Fallo de autenticación o cuota con ${agent.providerId}: ${err.message}`,
-          tokensUsed: 0,
-          costUsd: 0,
-          isRealExecution: false,
-          modelUsed: agent.modelId,
-        };
+        throw new Error(`Falló el proveedor ${agent.providerId}: ${err.message}`);
       }
     }
 
@@ -83,25 +76,7 @@ export class AIEngine {
       }
     }
 
-    // 3. Fallback when no API Key is configured yet (with simulated token streaming)
-    const fallbackText = `[Modo Simulación] Para ejecutar este agente con un modelo de IA real, ve a la pestaña "AI Providers", haz clic en "Configurar" en ${agent.providerId.toUpperCase()} e introduce tu API Key (o define la variable ${agent.providerId.toUpperCase()}_API_KEY).\n\nComo ${agent.name} (${agent.role}), aquí tienes mi análisis simulado para tu requerimiento: "${userPrompt}". El sistema multi-agente está listo para orquestar la tarea tan pronto como actives tu proveedor.`;
-
-    if (onChunk) {
-      const words = fallbackText.split(' ');
-      for (const word of words) {
-        onChunk(word + ' ');
-        await new Promise((r) => setTimeout(r, 25));
-      }
-    }
-
-    return {
-      content: fallbackText,
-      thoughtTrace: `No se detectó API Key para ${agent.providerId}. Operando en modo demostración.`,
-      tokensUsed: 350,
-      costUsd: 0.001,
-      isRealExecution: false,
-      modelUsed: agent.modelId,
-    };
+    throw new Error(`No hay API key configurada para el proveedor ${agent.providerId}. Configúrala en AI Providers o mediante su variable de entorno.`);
   }
 
   // --- Real Google Gemini Call with Streaming ---

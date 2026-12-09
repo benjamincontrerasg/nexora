@@ -279,6 +279,16 @@ export const auditLogs = sqliteTable('audit_logs', {
   timestamp: text('timestamp').notNull(),
 });
 
+export const users = sqliteTable('users', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  name: text('name').notNull(),
+  role: text('role', { enum: ['owner', 'admin', 'developer', 'viewer'] }).notNull().default('developer'),
+  passwordHash: text('password_hash').notNull(),
+  organizationId: text('organization_id').notNull().default('org-default'),
+  createdAt: text('created_at').notNull(),
+});
+
 // --- Relations ---
 
 export const providersRelations = relations(providers, ({ many }) => ({

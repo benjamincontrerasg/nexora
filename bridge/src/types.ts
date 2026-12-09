@@ -1,7 +1,17 @@
+export interface AuthorizedMcpServer {
+  id: string;
+  name: string;
+  command: string;
+  args: string[];
+  cwd: string;
+  env?: Record<string, string>;
+}
+
 export interface BridgeConfig {
   port: number;
   host: string;
   authorizedDirectories: string[];
+  authorizedMcpServers?: AuthorizedMcpServer[];
   backendUrl: string;
   allowStdioExecution: boolean;
   token?: string;

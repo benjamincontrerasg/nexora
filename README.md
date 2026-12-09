@@ -1,267 +1,94 @@
-# NEXORA — Plataforma SaaS Multi-Agente & Orquestador MCP
+# NEXORA
 
-[![CI](https://github.com/benjamincontrerasg/nexora/actions/workflows/ci.yml/badge.svg)](https://github.com/benjamincontrerasg/nexora/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-violet.svg)](LICENSE)
-[![Tests](https://github.com/benjamincontrerasg/nexora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/benjamincontrerasg/nexora/actions)
-[![Node](https://img.shields.io/badge/Node-%3E%3D20-green.svg)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/)
-[![Fastify](https://img.shields.io/badge/Fastify-5.2-black.svg)](https://fastify.dev/)
-[![React](https://img.shields.io/badge/React-19.0-61dafb.svg)](https://react.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4.0-38bdf8.svg)](https://tailwindcss.com/)
-[![Zero-Trust](https://img.shields.io/badge/Security-Zero--Trust%20MCP-red.svg)](README.md#-arquitectura-de-seguridad-y-zero-trust)
+NEXORA es una aplicación en desarrollo para administrar proveedores de IA, agentes, workflows y servidores MCP. No se considera lista para producción. Revisa las limitaciones de seguridad y configuración antes de usarla con datos o código de terceros.
 
-NEXORA es una plataforma SaaS completa diseñada para conectar múltiples proveedores de inteligencia artificial, diseñar agentes autónomos especializados, administrar servidores MCP (Model Context Protocol) bajo arquitectura Zero-Trust y crear flujos de trabajo colaborativos con un editor visual de grafos.
+## Requisitos
 
-<p align="center">
-  <strong>Claude · GPT-4o · Gemini · Ollama</strong> — Un solo panel, múltiples cerebros.
-</p>
+- Node.js 20 o posterior y npm
+- Una clave API de Anthropic, OpenAI o Gemini para generación de IA y embeddings
+- Para MCP STDIO: el bridge local, un ejecutable absoluto y una definición autorizada localmente
 
----
-
-## 📸 Vista Previa Visual del Sistema
-
-### 1. Editor Visual de Flujos (React Flow con Grilla Responsive y Zoom ≥ 0.75)
-Pipelines multi-agente en cuadrícula inteligente de 4 columnas, aristas `smoothstep` inter-fila y paleta de nodos no intrusiva:
-
-```mermaid
-graph LR
-    subgraph Fila 1 ["Fila 1 (Izquierda a Derecha)"]
-        N1["🚀 Inicio (node-start)"] --> N2["🔍 MCP FS Read (node-read)"]
-        N2 --> N3["🧠 AI Architect (node-arch)"]
-        N3 --> N4["💻 AI Developer (node-dev)"]
-    end
-    subgraph Fila 2 ["Fila 2 (Conexión Multilínea)"]
-        N4 -. smoothstep .-> N5["🧪 MCP Run Tests (node-test)"]
-        N5 --> N6["🧐 AI Reviewer (node-rev)"]
-        N6 --> N7["✋ Aprobación Humana (node-appr)"]
-        N7 --> N8["🏁 Finalización (node-end)"]
-    end
-```
-
-### 2. Dashboard de Control y Monitoreo Multi-Agente
-Métricas de inferencia en tiempo real, consumo de tokens y centro de autorizaciones:
-
-```text
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│  NEXORA DASHBOARD                                        ● Backend: Conectado  │
-├─────────────────┬─────────────────┬──────────────────┬───────────────────────────┤
-│ Agentes Activos │ Servidores MCP  │ Total Ejecuciones│ Costo Inferencia (Tokens) │
-│       4 / 5     │     3 Activos   │     1,280 runs   │      $14.28 USD           │
-├─────────────────┴─────────────────┴──────────────────┴───────────────────────────┤
-│  Métricas de Consumo de Tokens (Área Chart)       │ Aprobaciones Pendientes      │
-│  [▲ OpenAI 42%]  [▲ Anthropic 38%]  [▲ Gemini 20%]│  ⚠️ write_file en src/lib/   │
-│  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  │  [ Rechazar ]  [ Aprobar ]   │
-└──────────────────────────────────────────────────────────────────────────────────┘
-```
-
-> 📁 *Las capturas de pantalla de alta resolución se encuentran organizadas en [`docs/screenshots/`](docs/screenshots/)*.
-
----
-
-## ✨ Características Principales
-
-- 🤖 **Multi-Agente**: Orquesta agentes autónomos con roles especializados (Arquitecto, Desarrollador, Revisor, Investigador, Coordinador).
-- 🔌 **Multi-Proveedor**: Conecta Claude (Anthropic), GPT (OpenAI), Gemini (Google) y modelos locales via Ollama con persistencia SQLite y TanStack Query.
-- 🧩 **MCP Hub**: Registra, valida y gestiona servidores Model Context Protocol (STDIO y HTTP) bajo protocolo JSON-RPC 2.0.
-- 🔄 **Workflow Visual**: Editor de grafos drag-and-drop con React Flow para diseñar pipelines multi-agente con auto-layout y zoom adaptable.
-- 💬 **Chat Multi-Agente**: Conversaciones interactivas donde múltiples agentes colaboran con delegación automática.
-- 🔐 **Seguridad Zero-Trust**: Cifrado AES-256-GCM en reposo para API keys, validación estricta de rutas, sandbox de binarios en el Bridge y aprobación humana para operaciones de escritura.
-- 📊 **Analytics**: Dashboard con métricas de consumo de tokens, costos por proveedor y tasas de éxito.
-- 🏷️ **Branding Visual**: Logos oficiales SVG de cada proveedor de IA integrados en toda la interfaz.
-
----
-
-## 🏛️ Arquitectura del Repositorio
-
-```
-NEXORA/
-├── backend/                       # Fastify 5 + TypeScript + SQLite + Drizzle ORM + WebSocket
-│   ├── src/
-│   │   ├── db/
-│   │   │   ├── schema.ts          # Esquema relacional Drizzle (18 tablas)
-│   │   │   ├── schema.pg.ts       # Blueprint de migración a PostgreSQL + pgvector + Multi-tenant
-│   │   │   ├── connection.ts      # Conexión SQLite con WAL mode y foreign keys
-│   │   │   └── seed.ts            # Seed idempotente con datos de prueba
-│   │   ├── lib/
-│   │   │   ├── crypto.ts          # AES-256-GCM + derivación scrypt para cifrado de API Keys
-│   │   │   ├── errors.ts          # Clases normalizadas de errores HTTP
-│   │   │   └── validators.ts      # Esquemas de validación Zod
-│   │   ├── scripts/
-│   │   │   └── rotate-key.ts      # Script de rotación de clave de cifrado sin downtime
-│   │   ├── services/              # Lógica de negocio (providers, agents, mcp, workflows, chat...)
-│   │   ├── routes/                # Controladores REST (/v1 y raíz)
-│   │   └── index.ts               # Servidor HTTP y Gateway WebSocket
-│   └── package.json
-│
-├── frontend/                      # React 19 + TypeScript + Vite + Tailwind CSS v4 + React Flow
-│   ├── src/
-│   │   ├── features/              # Módulos funcionales (Dashboard, Providers, Agents, Workflows...)
-│   │   │   └── providers/hooks.ts # Hooks TanStack Query (useProviders, useConnect, useDisconnect)
-│   │   ├── components/            # Primitivas UI + Layouts + Modales + ProviderLogo + AgentAvatar
-│   │   ├── services/              # Cliente HTTP (apiClient) + ProvidersService dual (mock/backend)
-│   │   ├── stores/                # Zustand stores (UI state sin persistencia de secretos)
-│   │   ├── lib/
-│   │   │   └── workflow-layout.ts # Función pura de auto-layout con detección de solapamiento
-│   │   └── types/                 # Interfaces TypeScript del dominio
-│   └── package.json
-│
-├── bridge/                        # Local Agent CLI Bridge (Ejecución segura de MCP STDIO)
-│   ├── src/
-│   │   ├── cli.ts                 # CLI con argumentos, soporte BRIDGE_TOKEN y banner
-│   │   ├── server.ts              # API HTTP local en 127.0.0.1 con autenticación Bearer
-│   │   ├── sandbox.ts             # Validación Zero-Trust de binarios y rutas autorizadas
-│   │   └── process-manager.ts     # Gestión de procesos hijos STDIO y timeouts JSON-RPC (10s)
-│   └── package.json
-│
-├── docs/                          # Documentación y capturas
-│   └── screenshots/               # Capturas del editor de grafos y dashboard
-├── .github/workflows/ci.yml      # CI/CD: lint, build, 39 tests, audit, CodeQL, Docker build
-├── docker-compose.yml             # Despliegue containerizado multicapa
-└── package.json                   # Scripts unificados de ejecución
-```
-
----
-
-## 🧪 Matriz Completa de Tests (39 Tests Automatizados)
-
-El proyecto cuenta con suites de tests completas ejecutadas en Vitest para garantizar la fiabilidad del core:
-
-| Módulo | Suite de Test | Tests | Qué valida críticamente |
-| :--- | :--- | :---: | :--- |
-| **`bridge/`** | `src/__tests__/sandbox.test.ts` | 3 | Whitelist estricta de binarios (`node`, `python`, `npx`, `git`) y confinamiento de rutas en sandbox. |
-| **`bridge/`** | `src/__tests__/server.test.ts` | 4 | Endpoints locales en `127.0.0.1`, ping `/health` y autenticación obligatoria con `BRIDGE_TOKEN` Bearer. |
-| **`backend/`** | `src/lib/__tests__/crypto.test.ts` | 4 | Cifrado AES-256-GCM, IV/salt aleatorio, detección de manipulación y rotación multi-clave. |
-| **`backend/`** | `src/services/__tests__/provider.service.test.ts` | 5 | Cifrado en reposo, endpoints `/connect`, `/credentials` (DELETE), sincronización de modelo y 404s. |
-| **`backend/`** | `src/services/__tests__/agent.service.test.ts` | 2 | Recuperación relacional de agentes y ciclo de vida CRUD completo. |
-| **`backend/`** | `src/services/__tests__/mcp.service.test.ts` | 3 | Registro en estado `pending_validation`, activación y logs de herramientas. |
-| **`backend/`** | `src/services/__tests__/chat.service.test.ts` | 3 | Mensajería multi-agente, aprobación humana y respuesta WebSocket. |
-| **`frontend/`**| `src/lib/__tests__/workflow-layout.test.ts` | 5 | Algoritmo puro de grilla (máx 4 por fila, $\Delta x \ge 330$, $\Delta y \ge 240$) y detección de solapamiento. |
-| **`frontend/`**| `src/services/__tests__/providers.service.test.ts` | 6 | Modo simulación reactivo, connect/disconnect y **cero fugas de API Keys** en cliente o localStorage. |
-| **`frontend/`**| `src/lib/__tests__/utils.test.ts` | 4 | Funciones de formateo de moneda, duración, números y fechas. |
-| **Total** | **11 Suites de Prueba** | **39** | **100% Pasados en Verde** |
-
-Para ejecutar todas las pruebas desde la raíz:
-```bash
-npm test
-```
-
----
-
-## 🛡️ Arquitectura de Seguridad y Zero-Trust
-
-### 1. Cifrado de Credenciales en Reposo (AES-256-GCM + scrypt)
-Las claves de API de los proveedores (Anthropic, OpenAI, Gemini) se tratan como secretos de nivel bancario:
-- **Derivación de Clave:** Se deriva una clave de 256 bits mediante `scrypt` a partir de `ENCRYPTION_KEY` con un `salt` criptográfico único de 16 bytes.
-- **Autenticación del Cifrado:** Cada registro almacena `salt:iv:tag:ciphertext`. El tag de autenticación GCM impide ataques de manipulación o bit-flipping.
-- **Cero Fugas en Cliente:** El frontend recibe únicamente `hasApiKey: boolean` y `status: 'connected' | 'disconnected'`. La clave nunca viaja de vuelta al navegador.
-
-### 2. Rotación de Clave de Cifrado sin Downtime (`rotate-key`)
-El backend incluye un script para rotar la clave maestra de cifrado:
-```bash
-# Ejecución directa con claves antigua y nueva:
-cd backend
-npm run rotate-key -- "OLD_ENCRYPTION_KEY" "NEW_ENCRYPTION_KEY"
-```
-El script recorre todos los registros cifrados en la base de datos, los descifra con la clave anterior y los vuelve a cifrar con la nueva clave de forma atómica y segura.
-
-### 3. Hardening del Local Agent Bridge (`bridge/`)
-Para ejecutar servidores MCP que dependen de procesos locales STDIO:
-- **Aislamiento de Red:** Escucha exclusivamente en `127.0.0.1` (`localhost`).
-- **Autenticación Compartida:** Requiere token Bearer si `BRIDGE_TOKEN` está configurado:
-  ```bash
-  bridge --token "mi-token-secreto-compartido"
-  ```
-- **Lista Blanca Estricta de Binarios:** Solo se autorizan binarios pre-aprobados (`node`, `npx`, `python`, `python3`, `uvx`, `docker`, `git`). Comandos destructivos como `rm`, `powershell`, `sh` o ejecutables arbitrarios son bloqueados en el Sandbox.
-- **Confinamiento de Rutas:** Solo se permite acceso a los directorios pasados con `--allow-dir`.
-- **Timeouts JSON-RPC:** Límite estricto de 10 segundos por llamada para evitar bloqueos por procesos colgados.
-
----
-
-## 🔒 Autenticación y Multi-Tenancy (Roadmap de Producción)
-
-> **Estado actual:** La versión de desarrollo es monousuario para agilizar el setup local. Para entornos de producción expuestos a la red, se ha diseñado el blueprint de arquitectura multi-inquilino.
-
-```mermaid
-flowchart TD
-    Client["Cliente Web / SDK"] -->|Bearer JWT + Tenant-ID| Gateway["Fastify API Gateway"]
-    Gateway --> AuthHook["preHandler: verifyJWT & checkRBAC"]
-    AuthHook -->|Tenant Context| Services["Servicios de Negocio"]
-    Services -->|tenant_id scoping| DB[("Base de Datos (Row-Level Security)")]
-```
-
-- **Aislamiento por Organización:** Cada tabla incluye `organization_id: uuid`. Todas las consultas Drizzle se filtran automáticamente por el inquilino autenticado.
-- **Matriz de Roles (RBAC):**
-  - **`Owner` / `Admin`:** Gestión de facturación, claves maestras y conexión de proveedores de IA.
-  - **`Developer`:** Creación y modificación de agentes, herramientas y flujos de trabajo.
-  - **`Viewer` / `Operator`:** Ejecución de flujos y visualización de analíticas sin acceso a credenciales sensibles.
-
----
-
-## 📈 Escalabilidad de Base de Datos: SQLite a PostgreSQL
-
-Para transicionar de SQLite local hacia PostgreSQL de alta concurrencia:
-- **Blueprint Drizzle listo para usar:** El archivo [`backend/src/db/schema.pg.ts`](backend/src/db/schema.pg.ts) define las 18 tablas adaptadas a tipos nativos de Postgres (`uuid`, `timestamp with time zone`, `jsonb`, `vector`).
-- **Memoria Semántica y RAG (pgvector):** Soporte nativo para embeddings de 1536 dimensiones (`vector(1536)`) para memoria episódica a largo plazo de agentes autónomos.
-- **Pool de Conexiones:** Compatible con `pg` y PgBouncer para soportar miles de conexiones concurrentes en despliegues cloud (AWS RDS, Supabase, Neon).
-
----
-
-## 🚀 Puesta en Marcha Rápida
-
-### Prerrequisitos
-- Node.js >= 20.x
-- npm >= 10.x
-
-### 1. Clonar y configurar variables de entorno
-```bash
-git clone https://github.com/benjamincontrerasg/nexora.git
-cd nexora
-
-# Configurar variables del backend
-cp backend/.env.example backend/.env
-
-# Generar una clave segura de 64 caracteres hex:
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-# Coloca la clave generada en ENCRYPTION_KEY dentro de backend/.env
-```
-
-### 2. Iniciar el Backend
-```bash
-cd backend
-npm install
-npm run seed       # Inicializa la base de datos con datos base
-npm run dev        # Inicia Fastify en http://localhost:3001 (WS en ws://localhost:3001/ws)
-```
-
-### 3. Iniciar el Frontend
-```bash
-cd frontend
-npm install
-npm run dev        # Inicia Vite en http://localhost:5173 (o 5174)
-```
-
----
-
-## 🐳 Despliegue con Docker Compose
-
-El proyecto incluye un `docker-compose.yml` multicapa listo para producción:
+## Instalación limpia
 
 ```bash
-# 1. Configura la clave en el archivo .env de la raíz
 cp .env.example .env
-
-# 2. Levantar los contenedores
-docker compose up -d --build
+# Edita .env: genera JWT_SECRET, ENCRYPTION_KEY, BRIDGE_TOKEN y ADMIN_PASSWORD únicos
+npm --prefix backend ci
+npm --prefix backend run seed
+npm --prefix frontend ci
+npm --prefix bridge ci
+npm run build
 ```
 
-| Contenedor | URL | Puerto | Función |
-| :--- | :--- | :---: | :--- |
-| **frontend** | `http://localhost:80` | 80 | Nginx sirviendo la SPA de React con proxy reverso a `/v1` |
-| **backend** | `http://localhost:3001` | 3001 | API Fastify 5 + WebSocket Stream |
-| **db-volume** | — | — | Volumen persistente de datos `NEXORA-db-data` |
+El backend aplica automáticamente las migraciones SQLite versionadas de `backend/drizzle` al arrancar. `npm --prefix backend run seed` agrega los datos iniciales y crea el administrador solo si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Las contraseñas se almacenan con bcrypt. El registro público está deshabilitado por defecto, también en Compose; para habilitarlo explícitamente define `ALLOW_PUBLIC_REGISTRATION=true`. Las cuentas registradas reciben el rol `viewer`, que no puede acceder a las APIs de producto ni al WebSocket. La pantalla informa que la cuenta espera aprobación; un owner o admin puede asignar viewer/developer en Ajustes → Cuentas y permisos. No habilites el registro en un despliegue público sin implementar aislamiento por organización.
 
----
+## Variables
 
-## 📄 Licencia
+Copia los valores de `.env.example` y usa secretos distintos para JWT, cifrado de claves y el token del bridge. Configura `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` o `GEMINI_API_KEY` para activar esos proveedores. Sin credenciales, la generación de texto y los embeddings fallan con un error explícito. No se devuelve contenido o vector ficticio fuera de tests.
 
-Este proyecto está bajo la licencia [MIT](LICENSE). Libre para uso personal y comercial.
+El frontend se conecta al backend por defecto. Los mocks se pueden activar para desarrollo visual con `VITE_USE_MOCK=true`; no son el modo predeterminado.
+
+## Desarrollo
+
+```bash
+npm run dev:backend
+npm run dev:frontend
+npm run dev:bridge
+```
+
+Para levantar el stack local en Docker, copia y completa los secretos de `.env.example` y ejecuta:
+
+```bash
+docker compose up --build
+```
+
+Compose requiere `ENCRYPTION_KEY`, `JWT_SECRET` y `ADMIN_PASSWORD`; crea esa cuenta inicial. El registro de cuentas está apagado por defecto. Para habilitarlo solo en un entorno controlado, define `ALLOW_PUBLIC_REGISTRATION=true`; las cuentas nuevas quedan pendientes como `viewer` hasta que un owner o admin les asigne un rol en Ajustes → Cuentas y permisos. El stack publica la UI en `http://localhost` y la API en `http://localhost:3001`.
+
+## Verificación
+
+```bash
+npm run build
+npm run test:frontend
+npm run test:backend
+npm run test:bridge
+```
+
+CI ejecuta build, las tres suites y auditorías estrictas de dependencias. No silencia fallos.
+
+## MCP Bridge
+
+El bridge solo inicia servidores STDIO completos incluidos por el operador en `NEXORA_MCP_SERVERS`, con id, nombre, ejecutable absoluto, argumentos, cwd y entorno fijados. El backend envía el mismo `BRIDGE_TOKEN`; autoriza explícitamente los directorios con `--allow-dir`. La configuración de cada servidor debe coincidir exactamente con la lista local, y sus rutas reales se resuelven antes de iniciar el proceso. Esta lista blanca no inspecciona ni fija por sí sola la versión o el contenido de un paquete: fija la ruta ejecutable y sus argumentos configurados. Fija también la versión del paquete o la imagen y su digest, y verifica su origen antes de autorizarlo. La validación realiza handshake MCP, consulta `tools/list` y registra las herramientas reales. Las llamadas se exponen por `POST /v1/mcp/servers/:id/tools/:toolName/call`.
+
+Los argumentos de los servidores MCP configurados por el operador son visibles para developers en `GET /mcp/servers` y pueden contener datos sensibles como tokens si se incluyen como argumentos. No guardes credenciales en `args`; pásalas mediante variables de entorno. Los valores de `env` solo se exponen a owner/admin.
+
+Solo está implementado el transporte MCP por STDIO. Los servidores `streamable-http` se rechazan explícitamente y no se conectan, aunque se puedan guardar en la configuración.
+
+El endpoint de eventos `/ws` requiere una cuenta y un JWT vigente enviado como subprotocolo WebSocket (`nexora.bearer.<JWT>`); no admite tokens en la URL. El backend comprueba la expiración del token en cada evento y revalida en SQLite la cuenta, el rol y la organización cada 15 segundos; los eventos se enrutan solo a sockets de la organización destinataria. Las rutas de autenticación tienen límites separados por IP y, para login, por dirección de correo; cinco intentos por correo en 15 minutos pueden bloquear temporalmente el login de esa cuenta. Estos límites viven en memoria del proceso.
+
+El backend no confía en cabeceras de proxy por defecto (`TRUST_PROXY=false`). El Docker Compose local fija `TRUST_PROXY=true` porque el backend solo publica su puerto en loopback y Nginx sobrescribe `X-Forwarded-For` con la IP cliente. En despliegues propios, habilita esta opción solo si el backend acepta conexiones exclusivamente desde un proxy confiable.
+
+La lista blanca limita qué definiciones puede iniciar la API, pero no hace confiable el paquete aprobado ni comprueba su versión. El operador debe fijar y verificar el paquete, su versión y su origen. Para código de terceros usa un contenedor aislado sin red ni montajes sensibles. El confinamiento por directorios del bridge no reemplaza un aislamiento a nivel de sistema operativo.
+
+## Estado y límites
+
+- El chat solicita respuestas al proveedor configurado; sin credenciales, informa error.
+- La búsqueda RAG requiere embeddings reales de OpenAI o Gemini.
+- Los workflows ejecutan nodos de agente con el proveedor configurado y herramientas MCP de solo lectura. Los nodos MCP que requieran aprobación humana fallan explícitamente porque todavía no hay flujo de aprobación dentro de workflows.
+- El transporte HTTP de servidores MCP y el aislamiento en contenedor no están implementados.
+- Las pruebas de integración ejercitan handshake, listado y llamada de herramientas con un proceso fixture y con [1m@modelcontextprotocol/server-everything 1.0.0[0m, versión fijada del servidor oficial de terceros. No sustituyen verificaciones de despliegue con proveedores MCP externos adicionales.
+- Todas las rutas de producto requieren cuenta autenticada y rol `owner`, `admin` o `developer`; `viewer` no puede leer datos del workspace ni recibir eventos en tiempo real. `developer` puede operar agentes, memoria, workflows y herramientas MCP, pero la configuración MCP solo muestra los nombres de variables de entorno, con valores vacíos; los canales de notificación y sus URLs quedan reservados a owner/admin. Owner y admin administran credenciales de proveedores, servidores MCP, configuración, auditoría y notificaciones. Admin puede asignar los roles viewer/developer; solo owner puede administrar roles owner/admin. Los cambios de rol se evalúan desde la base de datos en cada petición.
+
+## Capturas
+
+Capturas de la aplicación ejecutada localmente con el backend conectado y datos iniciales de demostración:
+
+### Dashboard
+
+![Dashboard de NEXORA](docs/screenshots/dashboard.png)
+
+### Diseñador de workflows
+
+![Diseñador visual de workflows de NEXORA](docs/screenshots/workflows.png)
+
+MIT. Consulta [LICENSE](LICENSE).
+

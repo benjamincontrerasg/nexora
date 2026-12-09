@@ -16,7 +16,7 @@ describe('MCP Service (Zero-Trust Lifecycle)', () => {
     expect(server.isActivated).toBe(false);
   });
 
-  it('validates and activates an MCP server', async () => {
+  it('fails closed without an authorized cwd and a reachable real bridge', async () => {
     const server = await mcpService.registerServer({
       name: 'Redis Cache MCP',
       description: 'Operaciones en memoria Redis',
@@ -24,14 +24,13 @@ describe('MCP Service (Zero-Trust Lifecycle)', () => {
       commandOrEndpoint: 'redis-mcp',
     });
 
-    const validation = await mcpService.validateServer(server.id);
-    expect(validation.success).toBe(true);
+    await expect(mcpService.validateServer(server.id)).rejects.toThrow('Autoriza un directorio de trabajo');
 
     const all = await mcpService.getAll();
     const updated = all.find((s) => s.id === server.id);
-    expect(updated?.status).toBe('connected');
-    expect(updated?.isActivated).toBe(true);
-    expect(updated?.tools.length).toBeGreaterThan(0);
+    expect(updated?.status).toBe('pending_validation');
+    expect(updated?.isActivated).toBe(false);
+    expect(updated?.tools).toHaveLength(0);
   });
 
   it('allows toggling activation on and off', async () => {
@@ -41,7 +40,6 @@ describe('MCP Service (Zero-Trust Lifecycle)', () => {
     const deactRes = await mcpService.toggleActivation(target.id, false);
     expect(deactRes.success).toBe(true);
 
-    const actRes = await mcpService.toggleActivation(target.id, true);
-    expect(actRes.success).toBe(true);
+    await expect(mcpService.toggleActivation(target.id, true)).rejects.toThrow();
   });
 });

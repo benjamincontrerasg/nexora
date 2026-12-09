@@ -158,15 +158,20 @@ jobs:
         working-directory: bridge
         run: npm ci
 
-      # Ejecutar tests del frontend (fallo graceful si no hay tests)
+      # Ejecutar tests del frontend
       - name: 🧪 Ejecutar tests del frontend
-        run: npm run test:frontend || echo "⚠️ No se encontraron tests del frontend o fallaron. Continuando..."
+        run: npm run test:frontend
         env:
           CI: true
 
-      # Ejecutar tests del backend (fallo graceful si no hay tests)
+      # Ejecutar tests del backend
       - name: 🧪 Ejecutar tests del backend
-        run: npm run test:backend || echo "⚠️ No se encontraron tests del backend o fallaron. Continuando..."
+        run: npm run test:backend
+        env:
+          CI: true
+
+      - name: 🧪 Ejecutar tests del bridge
+        run: npm run test:bridge
         env:
           CI: true
 
@@ -196,18 +201,15 @@ jobs:
       # exactamente dónde están las vulnerabilidades
       - name: 🔍 Auditar dependencias del backend
         working-directory: backend
-        run: npm audit --audit-level=high || true
-        # Se usa || true para no bloquear el pipeline por vulnerabilidades
-        # en dependencias transitivas fuera de nuestro control.
-        # En producción, evaluar cambiar a fallo estricto.
+        run: npm audit --audit-level=high
 
       - name: 🔍 Auditar dependencias del frontend
         working-directory: frontend
-        run: npm audit --audit-level=high || true
+        run: npm audit --audit-level=high
 
       - name: 🔍 Auditar dependencias del bridge
         working-directory: bridge
-        run: npm audit --audit-level=high || true
+        run: npm audit --audit-level=high
 
       # Resumen consolidado de auditorías
       - name: 📋 Resumen de auditoría
@@ -218,13 +220,13 @@ jobs:
           echo "============================================"
           echo ""
           echo "📦 Backend:"
-          cd backend && npm audit --audit-level=high 2>&1 | tail -5 || true
+          cd backend && npm audit --audit-level=high
           echo ""
           echo "📦 Frontend:"
-          cd ../frontend && npm audit --audit-level=high 2>&1 | tail -5 || true
+          cd ../frontend && npm audit --audit-level=high
           echo ""
           echo "📦 Bridge:"
-          cd ../bridge && npm audit --audit-level=high 2>&1 | tail -5 || true
+          cd ../bridge && npm audit --audit-level=high
 
   # -------------------------------------------------------------------------
   # Job 4: Análisis CodeQL (Opcional)

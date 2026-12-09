@@ -20,8 +20,15 @@ services:
       - PORT=3001
       - HOST=0.0.0.0
       - DATABASE_URL=./data/nexora.db
+      # This development compose publishes the backend only on loopback and routes public requests through nginx.
+      - TRUST_PROXY=true
       - CORS_ORIGIN=http://localhost:5173,http://localhost:80,http://localhost
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:?⚠️  Define ENCRYPTION_KEY en un archivo .env en la raíz del proyecto}
+      - JWT_SECRET=${JWT_SECRET:?Define JWT_SECRET en el archivo .env}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@example.com}
+      - ADMIN_NAME=${ADMIN_NAME:-NEXORA Administrator}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en el archivo .env}
+      - ALLOW_PUBLIC_REGISTRATION=${ALLOW_PUBLIC_REGISTRATION:-false}
     volumes:
       - nexora-db-data:/app/data
 

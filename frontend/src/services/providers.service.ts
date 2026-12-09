@@ -11,7 +11,7 @@ export const isMockMode = (): boolean => {
   if (import.meta.env.PROD) {
     return import.meta.env.VITE_USE_MOCK === 'true';
   }
-  return import.meta.env.VITE_USE_MOCK !== 'false';
+  return import.meta.env.VITE_USE_MOCK === 'true';
 };
 
 export const setMockMode = (enabled: boolean | null) => {

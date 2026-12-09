@@ -5,22 +5,14 @@ import { config } from './config.js';
 import { seedDatabase } from './db/seed.js';
 import { AppError } from './lib/errors.js';
 import { ZodError } from 'zod';
-import { wsManager } from './services/websocket.service.js';
 
 // Route plugins
-import { providersRoutes } from './routes/providers.routes.js';
-import { agentsRoutes } from './routes/agents.routes.js';
-import { mcpRoutes } from './routes/mcp.routes.js';
-import { workflowsRoutes } from './routes/workflows.routes.js';
-import { chatRoutes } from './routes/chat.routes.js';
-import { executionsRoutes } from './routes/executions.routes.js';
-import { analyticsRoutes } from './routes/analytics.routes.js';
-import { settingsRoutes } from './routes/settings.routes.js';
+import { protectedApiRoutes } from './routes/register.js';
 import { authRoutes } from './routes/auth.routes.js';
-import { auditRoutes } from './routes/audit.routes.js';
-import { notificationsRoutes } from './routes/notifications.routes.js';
+import { websocketRoutes } from './routes/websocket.routes.js';
 
 const fastify = Fastify({
+  trustProxy: config.trustProxy,
   logger: {
     level: 'info',
   },
@@ -64,12 +56,8 @@ async function main() {
   // Register WebSocket
   await fastify.register(websocket);
 
-  // WebSocket Endpoint for real-time NEXORA events
-  fastify.register(async function (app) {
-    app.get('/ws', { websocket: true }, (socket, req) => {
-      wsManager.registerClient(socket);
-    });
-  });
+  // Authenticated WebSocket endpoint for real-time NEXORA events
+  await fastify.register(websocketRoutes);
 
   // Global Error Handler
   fastify.setErrorHandler((error: any, request, reply) => {
@@ -106,23 +94,10 @@ async function main() {
   });
 
   // Register all routes
-  const registerAllRoutes = async (app: FastifyInstance) => {
-    await app.register(providersRoutes);
-    await app.register(agentsRoutes);
-    await app.register(mcpRoutes);
-    await app.register(workflowsRoutes);
-    await app.register(chatRoutes);
-    await app.register(executionsRoutes);
-    await app.register(analyticsRoutes);
-    await app.register(settingsRoutes);
-    await app.register(auditRoutes);
-    await app.register(notificationsRoutes);
-  };
-
   // Register routes under /v1
-  await fastify.register(registerAllRoutes, { prefix: '/v1' });
+  await fastify.register(protectedApiRoutes, { prefix: '/v1' });
   // Also register at root level
-  await fastify.register(registerAllRoutes);
+  await fastify.register(protectedApiRoutes);
 
   // Auth routes (no prefix — /auth/login, /auth/register, /auth/me)
   await fastify.register(authRoutes);

@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { executionService } from '../services/execution.service.js';
+import { requireRole } from '../lib/auth.js';
 
 export async function executionsRoutes(fastify: FastifyInstance) {
   fastify.get('/executions', async () => {
@@ -10,7 +11,7 @@ export async function executionsRoutes(fastify: FastifyInstance) {
     return executionService.getById(req.params.id);
   });
 
-  fastify.post<{ Params: { id: string } }>('/executions/:id/cancel', async (req) => {
-    return executionService.cancel(req.params.id);
+  fastify.post<{ Params: { id: string } }>('/executions/:id/cancel', { preHandler: requireRole('owner', 'admin', 'developer') }, async (req) => {
+    return executionService.cancel(req.params.id, req.authUser!.organizationId);
   });
 }

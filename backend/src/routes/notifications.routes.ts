@@ -1,15 +1,16 @@
 import { FastifyInstance } from 'fastify';
 import { notificationsService } from '../services/notifications.service.js';
+import { requireRole } from '../lib/auth.js';
 
 export async function notificationsRoutes(app: FastifyInstance) {
   // GET /notifications/channels - Listar canales configurados
-  app.get('/notifications/channels', async (_req, reply) => {
+  app.get('/notifications/channels', { preHandler: requireRole('owner', 'admin') }, async (_req, reply) => {
     const channels = notificationsService.getChannels();
     return reply.send(channels);
   });
 
   // POST /notifications/channels - Registrar nuevo canal
-  app.post('/notifications/channels', async (req, reply) => {
+  app.post('/notifications/channels', { preHandler: requireRole('owner', 'admin') }, async (req, reply) => {
     const { name, type, url, events } = req.body as {
       name: string;
       type: 'slack' | 'discord' | 'webhook';
@@ -33,7 +34,7 @@ export async function notificationsRoutes(app: FastifyInstance) {
   });
 
   // DELETE /notifications/channels/:id - Eliminar canal
-  app.delete('/notifications/channels/:id', async (req, reply) => {
+  app.delete('/notifications/channels/:id', { preHandler: requireRole('owner', 'admin') }, async (req, reply) => {
     const { id } = req.params as { id: string };
     const removed = notificationsService.removeChannel(id);
     if (!removed) {
@@ -43,7 +44,7 @@ export async function notificationsRoutes(app: FastifyInstance) {
   });
 
   // PATCH /notifications/channels/:id/toggle - Activar/desactivar canal
-  app.patch('/notifications/channels/:id/toggle', async (req, reply) => {
+  app.patch('/notifications/channels/:id/toggle', { preHandler: requireRole('owner', 'admin') }, async (req, reply) => {
     const { id } = req.params as { id: string };
     const { enabled } = req.body as { enabled: boolean };
     const channel = notificationsService.toggleChannel(id, enabled);
@@ -54,7 +55,7 @@ export async function notificationsRoutes(app: FastifyInstance) {
   });
 
   // POST /notifications/test - Enviar notificación de prueba
-  app.post('/notifications/test', async (_req, reply) => {
+  app.post('/notifications/test', { preHandler: requireRole('owner', 'admin') }, async (_req, reply) => {
     const result = await notificationsService.sendNotification({
       event: 'test',
       title: '🧪 Notificación de Prueba - NEXORA',

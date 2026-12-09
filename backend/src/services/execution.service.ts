@@ -140,7 +140,7 @@ export const executionService = {
     };
   },
 
-  async cancel(id: string): Promise<{ success: boolean }> {
+  async cancel(id: string, organizationId = 'org-default'): Promise<{ success: boolean }> {
     const e = db.select().from(schema.workflowExecutions).where(eq(schema.workflowExecutions.id, id)).get();
     if (!e) {
       throw new NotFoundError('Ejecución', id);
@@ -162,7 +162,7 @@ export const executionService = {
       workflowId: e.workflowId,
       status: 'failed',
       message: 'Ejecución cancelada manualmente.',
-    });
+    }, organizationId);
 
     return { success: true };
   },
