@@ -1,4 +1,5 @@
 import { db } from '../db/connection.js';
+import { randomUUID } from 'node:crypto';
 import * as schema from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { Conversation, Message, Approval, ToolExecution } from '../types.js';
@@ -11,6 +12,42 @@ import { auditService } from './audit.service.js';
 import { mcpService } from './mcp.service.js';
 
 export const chatService = {
+  async createConversation(title: string, participantAgentIds: string[], _organizationId = 'org-default'): Promise<Conversation> {
+    const id = `conv-${randomUUID()}`;
+    const now = new Date().toISOString();
+    const welcomeMessage: Message = {
+      id: `msg-${randomUUID()}`,
+      conversationId: id,
+      senderType: 'system',
+      senderName: 'NEXORA Orchestrator',
+      content: `Sesión de chat iniciada con ${participantAgentIds.length} agentes participantes. Escribe un mensaje para comenzar.`,
+      timestamp: now,
+      status: 'done',
+    };
+
+    db.insert(schema.conversations).values({
+      id,
+      title,
+      participantAgentIds: JSON.stringify(participantAgentIds),
+      activeAgentId: participantAgentIds[0] ?? null,
+      status: 'idle',
+      currentDelegationPath: JSON.stringify(['Usuario', 'Coordinator Agent']),
+      createdAt: now,
+      updatedAt: now,
+    }).run();
+    db.insert(schema.messages).values({
+      id: welcomeMessage.id,
+      conversationId: id,
+      senderType: welcomeMessage.senderType,
+      senderName: welcomeMessage.senderName,
+      content: welcomeMessage.content,
+      timestamp: now,
+      status: 'done',
+    }).run();
+
+    return this.getById(id);
+  },
+
   async getConversations(): Promise<Conversation[]> {
     const convs = db.select().from(schema.conversations).all();
     const result: Conversation[] = [];
@@ -299,7 +336,7 @@ export const chatService = {
       ? agents.find((a) => a.role === 'Developer') || coordinator
       : isArch
       ? agents.find((a) => a.role === 'Architect') || coordinator
-      : agents.find((a) => a.role === 'Developer') || coordinator;
+      : coordinator;
 
     const coordMsgId = `msg-coord-${Date.now()}`;
     const coordNow = new Date().toISOString();

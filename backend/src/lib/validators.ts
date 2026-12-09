@@ -77,6 +77,11 @@ export const executeWorkflowSchema = z.object({
   inputs: z.record(z.string(), z.any()).optional(),
 });
 
+export const createConversationSchema = z.object({
+  title: z.string().trim().min(1, 'El título no puede estar vacío').max(120),
+  participantAgentIds: z.array(z.string()).default([]),
+});
+
 export const sendMessageSchema = z.object({
   content: z.string().min(1, 'El mensaje no puede estar vacío'),
 });

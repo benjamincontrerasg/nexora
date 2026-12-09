@@ -28,6 +28,7 @@ import { formatDate } from '@/lib/utils';
 import { Message, Approval } from '@/types';
 import { AgentAvatar } from '@/components/shared/AgentAvatar';
 import { ProviderLogo } from '@/components/shared/ProviderLogo';
+import { toast } from '@/stores/toast.store';
 
 export const ChatPage: React.FC = () => {
   const {
@@ -36,6 +37,7 @@ export const ChatPage: React.FC = () => {
     setActiveConversationId,
     getActiveConversation,
     createConversation,
+    loadConversations,
     sendMessage,
     respondToApproval,
     pauseSimulation,
@@ -69,6 +71,12 @@ export const ChatPage: React.FC = () => {
     scrollToBottom();
   }, [activeConv?.messages.length, activeAgentTypingId]);
 
+  useEffect(() => {
+    loadConversations().catch((error) => {
+      toast.error('No se cargaron las conversaciones', error.message || 'No se pudo conectar con el backend.');
+    });
+  }, [loadConversations]);
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputContent.trim() || isSimulating) return;
@@ -77,12 +85,16 @@ export const ChatPage: React.FC = () => {
     await sendMessage(text);
   };
 
-  const handleCreateChat = (e: React.FormEvent) => {
+  const handleCreateChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newChatTitle.trim()) return;
-    createConversation(newChatTitle, selectedAgents);
-    setNewChatTitle('');
-    setNewChatModalOpen(false);
+    try {
+      await createConversation(newChatTitle, selectedAgents);
+      setNewChatTitle('');
+      setNewChatModalOpen(false);
+    } catch (error) {
+      toast.error('No se pudo crear el chat', error instanceof Error ? error.message : 'Intenta de nuevo.');
+    }
   };
 
   const activeTypingAgent = agents.find((a) => a.id === activeAgentTypingId);

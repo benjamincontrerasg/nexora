@@ -192,7 +192,8 @@ interface ChatState {
   activeAgentTypingId: string | null;
   setActiveConversationId: (id: string) => void;
   getActiveConversation: () => Conversation | undefined;
-  createConversation: (title: string, participantAgentIds: string[]) => Conversation;
+  loadConversations: () => Promise<void>;
+  createConversation: (title: string, participantAgentIds: string[]) => Promise<Conversation>;
   sendMessage: (content: string) => Promise<void>;
   respondToApproval: (approvalId: string, approved: boolean) => Promise<void>;
   pauseSimulation: () => void;
@@ -217,34 +218,22 @@ export const useChatStore = create<ChatState>()(
         return conversations.find((c) => c.id === activeConversationId) || conversations[0];
       },
 
-      createConversation: (title, participantAgentIds) => {
-        const newConv: Conversation = {
-          id: generateId('conv'),
-          title,
-          participantAgentIds,
-          activeAgentId: participantAgentIds[0] || 'agent-coordinator',
-          status: 'idle',
-          currentDelegationPath: ['Usuario', 'Coordinator Agent'],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          messages: [
-            {
-              id: generateId('msg'),
-              conversationId: '',
-              senderType: 'system',
-              senderName: 'NEXORA Orchestrator',
-              content: `Sesión de chat multiagente inicializada con ${participantAgentIds.length} agentes activos. Envía un requerimiento para comenzar la colaboración.`,
-              timestamp: new Date().toISOString(),
-            },
-          ],
-        };
-        newConv.messages[0].conversationId = newConv.id;
-
+      loadConversations: async () => {
+        const conversations = await chatService.getConversations();
         set((state) => ({
-          conversations: [newConv, ...state.conversations],
+          conversations,
+          activeConversationId: conversations.some((conversation) => conversation.id === state.activeConversationId)
+            ? state.activeConversationId
+            : conversations[0]?.id || '',
+        }));
+      },
+
+      createConversation: async (title, participantAgentIds) => {
+        const newConv = await chatService.createConversation(title, participantAgentIds);
+        set((state) => ({
+          conversations: [newConv, ...state.conversations.filter((conversation) => conversation.id !== newConv.id)],
           activeConversationId: newConv.id,
         }));
-
         return newConv;
       },
 
@@ -284,7 +273,26 @@ export const useChatStore = create<ChatState>()(
             await chatService.sendMessage(activeConv.id, content);
             return;
           } catch (err) {
-            set({ isSimulating: false, activeAgentTypingId: null });
+            const message = err instanceof Error ? err.message : 'No se pudo enviar el mensaje al backend.';
+            set((state) => ({
+              isSimulating: false,
+              activeAgentTypingId: null,
+              conversations: state.conversations.map((conversation) => conversation.id === activeConv.id
+                ? {
+                    ...conversation,
+                    status: 'completed',
+                    messages: [...conversation.messages, {
+                      id: generateId('msg'),
+                      conversationId: conversation.id,
+                      senderType: 'system',
+                      senderName: 'Error de chat',
+                      content: `No se pudo enviar el mensaje: ${message}`,
+                      timestamp: new Date().toISOString(),
+                      status: 'failed',
+                    }],
+                  }
+                : conversation),
+            }));
             console.error('[Chat API Error]', err);
             return;
           }
