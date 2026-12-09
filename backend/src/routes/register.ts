@@ -10,6 +10,7 @@ import { analyticsRoutes } from './analytics.routes.js';
 import { settingsRoutes } from './settings.routes.js';
 import { auditRoutes } from './audit.routes.js';
 import { notificationsRoutes } from './notifications.routes.js';
+import { usersRoutes } from './users.routes.js';
 
 /** All product API routes are private by default; public auth and health routes are registered separately. */
 export async function protectedApiRoutes(app: FastifyInstance) {
@@ -27,4 +28,5 @@ export async function protectedApiRoutes(app: FastifyInstance) {
   await app.register(settingsRoutes);
   await app.register(auditRoutes);
   await app.register(notificationsRoutes);
+  await app.register(usersRoutes);
 }
