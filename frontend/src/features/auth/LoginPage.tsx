@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login, register, isLoading, error, clearError } = useAuthStore();
+  const { login, register, isLoading, error, notice, clearError } = useAuthStore();
   const [isRegistering, setIsRegistering] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -18,6 +18,11 @@ export const LoginPage: React.FC = () => {
       ? await register(name, email, password)
       : await login(email, password);
     if (success) {
+      if (isRegistering) {
+        setIsRegistering(false);
+        setPassword('');
+        return;
+      }
       navigate('/');
     }
   };
@@ -51,7 +56,7 @@ export const LoginPage: React.FC = () => {
                 {isRegistering ? 'Crear Cuenta' : 'Iniciar Sesión'}
               </h2>
               <p className="text-caption text-fg-secondary">
-                {isRegistering ? 'Regístrate para acceder a NEXORA' : 'Accede a la consola de control'}
+                {isRegistering ? 'Solicita una cuenta; requiere aprobación administrativa' : 'Accede a la consola de control'}
               </p>
             </div>
             <Badge variant="outline" className="border-border-brand text-fg-brand text-caption">
@@ -65,6 +70,12 @@ export const LoginPage: React.FC = () => {
               <button onClick={clearError} className="text-fg-secondary hover:text-fg-primary cursor-pointer">
                 ×
               </button>
+            </div>
+          )}
+
+          {notice && (
+            <div role="status" className="mb-4 p-3 rounded-[6px] bg-bg-success-subtle border border-fg-success/30 text-caption text-fg-success">
+              {notice}
             </div>
           )}
 
@@ -143,7 +154,7 @@ export const LoginPage: React.FC = () => {
 
           {isRegistering && (
             <p className="mt-4 text-caption text-fg-secondary text-center">
-              Las cuentas nuevas comienzan con acceso de solo lectura.
+              Las cuentas nuevas esperan aprobación de un administrador antes de acceder al espacio de trabajo.
             </p>
           )}
 
