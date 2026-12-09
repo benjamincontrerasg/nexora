@@ -20,7 +20,7 @@ npm --prefix bridge ci
 npm run build
 ```
 
-El backend aplica automáticamente las migraciones SQLite versionadas de `backend/drizzle` al arrancar. `npm --prefix backend run seed` agrega los datos iniciales y crea el administrador solo si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Las contraseñas se almacenan con bcrypt. El registro público está deshabilitado en backend por defecto; para habilitarlo define `ALLOW_PUBLIC_REGISTRATION=true`. El Compose local lo activa mientras publica los puertos en loopback. Los usuarios que se registran públicamente reciben el rol `viewer`.
+El backend aplica automáticamente las migraciones SQLite versionadas de `backend/drizzle` al arrancar. `npm --prefix backend run seed` agrega los datos iniciales y crea el administrador solo si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Las contraseñas se almacenan con bcrypt. El registro público está deshabilitado por defecto, también en Compose; para habilitarlo explícitamente define `ALLOW_PUBLIC_REGISTRATION=true`. Las cuentas registradas reciben el rol `viewer`, que puede autenticarse pero no acceder a las APIs de producto ni al WebSocket hasta que un administrador le asigne otro rol. No habilites el registro en un despliegue público sin implementar primero permisos y aislamiento por recurso/organización.
 
 ## Variables
 
@@ -42,7 +42,7 @@ Para levantar el stack local en Docker, copia y completa los secretos de `.env.e
 docker compose up --build
 ```
 
-Compose requiere `ENCRYPTION_KEY`, `JWT_SECRET` y `ADMIN_PASSWORD`; crea esa cuenta inicial y habilita el alta local de cuentas viewer. El stack publica la UI en `http://localhost` y la API en `http://localhost:3001`. Define `ALLOW_PUBLIC_REGISTRATION=false` si quieres desactivarla.
+Compose requiere `ENCRYPTION_KEY`, `JWT_SECRET` y `ADMIN_PASSWORD`; crea esa cuenta inicial. El registro de cuentas está apagado por defecto. Para habilitarlo solo en un entorno controlado, define `ALLOW_PUBLIC_REGISTRATION=true`; las cuentas nuevas quedan sin acceso a APIs de producto mientras sean `viewer`. El stack publica la UI en `http://localhost` y la API en `http://localhost:3001`.
 
 ## Verificación
 
@@ -74,7 +74,7 @@ La lista blanca limita qué definiciones puede iniciar la API, pero no hace conf
 - Los workflows ejecutan nodos de agente con el proveedor configurado y herramientas MCP de solo lectura. Los nodos MCP que requieran aprobación humana fallan explícitamente porque todavía no hay flujo de aprobación dentro de workflows.
 - El transporte HTTP de servidores MCP y el aislamiento en contenedor no están implementados.
 - Las pruebas de integración ejercitan handshake, listado y llamada de herramientas con un proceso fixture y con [1m@modelcontextprotocol/server-everything 1.0.0[0m, versión fijada del servidor oficial de terceros. No sustituyen verificaciones de despliegue con proveedores MCP externos adicionales.
-- Todas las rutas de producto requieren una cuenta autenticada. `viewer` tiene acceso de lectura; `developer` puede operar agentes, memoria, workflows y herramientas MCP; `owner` y `admin` administran credenciales de proveedores, servidores MCP, configuración, auditoría y notificaciones. Los cambios de rol se evalúan desde la base de datos en cada petición.
+- Todas las rutas de producto requieren cuenta autenticada y rol `owner`, `admin` o `developer`; `viewer` no puede leer datos del workspace ni recibir eventos en tiempo real. `developer` puede operar agentes, memoria, workflows y herramientas MCP; `owner` y `admin` administran credenciales de proveedores, servidores MCP, configuración, auditoría y notificaciones. Los cambios de rol se evalúan desde la base de datos en cada petición.
 
 ## Capturas
 
