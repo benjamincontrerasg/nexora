@@ -8,6 +8,8 @@ import { seedDatabase } from '../../db/seed.js';
 import { protectedApiRoutes } from '../register.js';
 import { providerService } from '../../services/provider.service.js';
 import { agentService } from '../../services/agent.service.js';
+import { mcpService } from '../../services/mcp.service.js';
+import { notificationsService } from '../../services/notifications.service.js';
 
 describe('API authentication and role authorization', () => {
   let app: FastifyInstance;
@@ -92,5 +94,75 @@ describe('API authentication and role authorization', () => {
     expect(agent).toHaveBeenCalledOnce();
     expect(providerResponse.statusCode).toBe(403);
     expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('redacts MCP environment values for developers but preserves them for admins', async () => {
+    vi.spyOn(mcpService, 'getAll').mockResolvedValue([{
+      id: 'mcp-test', name: 'Test MCP', description: 'test', transport: 'stdio',
+      commandOrEndpoint: 'node', args: [], env: { GITHUB_TOKEN: 'secret-token', MODE: 'safe' },
+      status: 'connected', isActivated: true, tools: [], logs: [],
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    }]);
+    const developerToken = tokenFor('developer');
+    const adminToken = tokenFor('admin');
+    const developerResponse = await app.inject({
+      method: 'GET', url: '/v1/mcp/servers', headers: { authorization: `Bearer ${developerToken}` },
+    });
+    const adminResponse = await app.inject({
+      method: 'GET', url: '/v1/mcp/servers', headers: { authorization: `Bearer ${adminToken}` },
+    });
+
+    expect(developerResponse.json()[0].env).toEqual({ GITHUB_TOKEN: '', MODE: '' });
+    expect(developerResponse.body).not.toContain('secret-token');
+    expect(adminResponse.json()[0].env).toEqual({ GITHUB_TOKEN: 'secret-token', MODE: 'safe' });
+  });
+
+  it('restricts notification webhook URLs to owners and admins', async () => {
+    vi.spyOn(notificationsService, 'getChannels').mockReturnValue([{
+      id: 'channel-test', name: 'Test', type: 'slack', url: 'https://hooks.example/secret',
+      enabled: true, events: ['*'], createdAt: new Date().toISOString(),
+    }]);
+    const developerToken = tokenFor('developer');
+    const adminToken = tokenFor('admin');
+    const developerResponse = await app.inject({
+      method: 'GET', url: '/v1/notifications/channels', headers: { authorization: `Bearer ${developerToken}` },
+    });
+    const adminResponse = await app.inject({
+      method: 'GET', url: '/v1/notifications/channels', headers: { authorization: `Bearer ${adminToken}` },
+    });
+
+    expect(developerResponse.statusCode).toBe(403);
+    expect(developerResponse.body).not.toContain('hooks.example');
+    expect(adminResponse.statusCode).toBe(200);
+    expect(adminResponse.body).toContain('hooks.example/secret');
+  });
+
+  it('lets admins assign viewer and developer roles without exposing password hashes', async () => {
+    const adminToken = tokenFor('admin');
+    const targetId = `role-target-${crypto.randomUUID()}`;
+    testUsers.push(targetId);
+    db.insert(schema.users).values({
+      id: targetId,
+      email: `${targetId}@example.test`,
+      name: 'Role target',
+      role: 'viewer',
+      passwordHash: 'must-not-be-returned',
+      organizationId: 'org-default',
+      createdAt: new Date().toISOString(),
+    }).run();
+    const headers = { authorization: `Bearer ${adminToken}` };
+    const list = await app.inject({ method: 'GET', url: '/v1/users', headers });
+    const update = await app.inject({
+      method: 'PATCH', url: `/v1/users/${targetId}/role`, headers, payload: { role: 'developer' },
+    });
+    const forbiddenEscalation = await app.inject({
+      method: 'PATCH', url: `/v1/users/${targetId}/role`, headers, payload: { role: 'admin' },
+    });
+
+    expect(list.statusCode).toBe(200);
+    expect(list.body).not.toContain('must-not-be-returned');
+    expect(update.statusCode).toBe(200);
+    expect(update.json().role).toBe('developer');
+    expect(forbiddenEscalation.statusCode).toBe(403);
   });
 });
