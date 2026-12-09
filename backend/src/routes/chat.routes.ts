@@ -1,6 +1,11 @@
 import { FastifyInstance } from 'fastify';
 import { chatService } from '../services/chat.service.js';
-import { createConversationSchema, sendMessageSchema, respondApprovalSchema } from '../lib/validators.js';
+import {
+  createConversationSchema,
+  updateConversationParticipantsSchema,
+  sendMessageSchema,
+  respondApprovalSchema,
+} from '../lib/validators.js';
 import { requireRole } from '../lib/auth.js';
 
 export async function chatRoutes(fastify: FastifyInstance) {
@@ -10,6 +15,15 @@ export async function chatRoutes(fastify: FastifyInstance) {
     async (req) => {
       const parsed = createConversationSchema.parse(req.body);
       return chatService.createConversation(parsed.title, parsed.participantAgentIds, req.authUser!.organizationId);
+    }
+  );
+
+  fastify.patch<{ Params: { id: string }; Body: { participantAgentIds: string[] } }>(
+    '/chat/conversations/:id/participants',
+    { preHandler: requireRole('owner', 'admin', 'developer') },
+    async (req) => {
+      const parsed = updateConversationParticipantsSchema.parse(req.body);
+      return chatService.updateParticipants(req.params.id, parsed.participantAgentIds);
     }
   );
 

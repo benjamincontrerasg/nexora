@@ -48,6 +48,32 @@ export const chatService = {
     return this.getById(id);
   },
 
+  async updateParticipants(conversationId: string, participantAgentIds: string[]): Promise<Conversation> {
+    const conversation = db.select().from(schema.conversations).where(eq(schema.conversations.id, conversationId)).get();
+    if (!conversation) throw new NotFoundError('Conversación', conversationId);
+
+    const allAgents = db.select().from(schema.agents).all();
+    const validAgentIds = new Set(allAgents.map((agent) => agent.id));
+    const selectedAgentIds = [...new Set(participantAgentIds)].filter((id) => validAgentIds.has(id));
+    if (selectedAgentIds.length === 0) {
+      throw new NotFoundError('Agentes participantes válidos', participantAgentIds.join(', '));
+    }
+
+    const coordinator = allAgents.find((agent) => agent.role === 'Coordinator' && selectedAgentIds.includes(agent.id));
+    const now = new Date().toISOString();
+    db.update(schema.conversations)
+      .set({
+        participantAgentIds: JSON.stringify(selectedAgentIds),
+        activeAgentId: coordinator?.id ?? selectedAgentIds[0],
+        currentDelegationPath: JSON.stringify(['Usuario', coordinator?.name ?? allAgents.find((agent) => agent.id === selectedAgentIds[0])?.name ?? 'Agente']),
+        updatedAt: now,
+      })
+      .where(eq(schema.conversations.id, conversationId))
+      .run();
+
+    return this.getById(conversationId);
+  },
+
   async getConversations(): Promise<Conversation[]> {
     const convs = db.select().from(schema.conversations).all();
     const result: Conversation[] = [];
@@ -301,10 +327,12 @@ export const chatService = {
 
   async orchestrateAgentsResponse(conversationId: string, userPrompt: string, organizationId = 'org-default') {
     const conv = await this.getById(conversationId);
-    const agents = db.select().from(schema.agents).all();
+    const allAgents = db.select().from(schema.agents).all();
+    const selectedIds = conv.participantAgentIds;
+    const agents = allAgents.filter((agent) => selectedIds.includes(agent.id));
     const coordinator = agents.find((a) => a.role === 'Coordinator') || agents[0];
 
-    if (!coordinator) return;
+    if (!coordinator) throw new NotFoundError('Agentes participantes', conversationId);
     const fullCoordinator = await agentService.getById(coordinator.id);
     const coordinatorResult = await aiEngine.generateAgentResponse(fullCoordinator, conv.messages, userPrompt);
     if (coordinatorResult.tokensUsed > 0) {
@@ -330,12 +358,19 @@ export const chatService = {
     // Determine delegation target based on prompt
     const p = userPrompt.toLowerCase();
     const isCode = p.includes('código') || p.includes('script') || p.includes('implement') || p.includes('typescript') || p.includes('función') || p.includes('funcion') || p.includes('escribe') || p.includes('crea') || p.includes('desarroll');
-    const isArch = p.includes('arquitectura') || p.includes('diseñ') || p.includes('sistema') || p.includes('esquema') || p.includes('db');
+    const isReview = p.includes('revisa') || p.includes('revisión') || p.includes('revision') || p.includes('auditor') || p.includes('vulnerabilidad');
+    const isResearch = p.includes('investiga') || p.includes('busca') || p.includes('documenta') || p.includes('documentación') || p.includes('research');
+    const isDesign = p.includes('interfaz') || p.includes('ux') || p.includes('ui') || p.includes('diseño visual') || p.includes('diseña');
+    const isArch = p.includes('arquitectura') || p.includes('sistema') || p.includes('esquema') || p.includes('base de datos') || p.includes('db');
 
-    const targetAgent = isCode
-      ? agents.find((a) => a.role === 'Developer') || coordinator
-      : isArch
-      ? agents.find((a) => a.role === 'Architect') || coordinator
+    const targetRole = isCode ? 'Developer'
+      : isReview ? 'Reviewer'
+      : isResearch ? 'Research'
+      : isArch ? 'Architect'
+      : isDesign ? 'Designer'
+      : undefined;
+    const targetAgent = targetRole
+      ? agents.find((agent) => agent.role.toLowerCase() === targetRole.toLowerCase()) || coordinator
       : coordinator;
 
     const coordMsgId = `msg-coord-${Date.now()}`;

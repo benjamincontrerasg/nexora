@@ -55,6 +55,26 @@ export const chatService = {
     });
   },
 
+  async updateParticipants(conversationId: string, participantAgentIds: string[]): Promise<Conversation> {
+    if (USE_MOCK) {
+      const conversation = mockConversations.find((item) => item.id === conversationId);
+      if (!conversation) throw new Error('Conversación no encontrada');
+      const updated = {
+        ...conversation,
+        participantAgentIds,
+        activeAgentId: participantAgentIds[0],
+        updatedAt: new Date().toISOString(),
+      };
+      mockConversations = mockConversations.map((item) => item.id === conversationId ? updated : item);
+      return structuredClone(updated);
+    }
+
+    return apiClient<Conversation>(`/chat/conversations/${conversationId}/participants`, {
+      method: 'PATCH',
+      body: JSON.stringify({ participantAgentIds }),
+    });
+  },
+
   async sendMessage(conversationId: string, content: string): Promise<Message> {
     if (USE_MOCK) {
       return {

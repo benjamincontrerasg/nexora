@@ -15,6 +15,7 @@ import {
   XCircle,
   Plus,
   Users,
+  Settings2,
   Clock,
   Sparkles,
 } from 'lucide-react';
@@ -37,6 +38,7 @@ export const ChatPage: React.FC = () => {
     setActiveConversationId,
     getActiveConversation,
     createConversation,
+    updateParticipants,
     loadConversations,
     sendMessage,
     respondToApproval,
@@ -60,6 +62,9 @@ export const ChatPage: React.FC = () => {
   ]);
   const [newChatModalOpen, setNewChatModalOpen] = useState(false);
   const [newChatTitle, setNewChatTitle] = useState('');
+  const [participantsModalOpen, setParticipantsModalOpen] = useState(false);
+  const [participantDraftIds, setParticipantDraftIds] = useState<string[]>([]);
+  const [savingParticipants, setSavingParticipants] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -88,12 +93,41 @@ export const ChatPage: React.FC = () => {
   const handleCreateChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newChatTitle.trim()) return;
+    if (selectedAgents.length === 0) {
+      toast.warning('Selecciona agentes', 'El chat necesita al menos un agente participante.');
+      return;
+    }
     try {
       await createConversation(newChatTitle, selectedAgents);
       setNewChatTitle('');
       setNewChatModalOpen(false);
     } catch (error) {
       toast.error('No se pudo crear el chat', error instanceof Error ? error.message : 'Intenta de nuevo.');
+    }
+  };
+
+  const openParticipantsEditor = () => {
+    if (!activeConv) return;
+    setParticipantDraftIds(activeConv.participantAgentIds);
+    setParticipantsModalOpen(true);
+  };
+
+  const handleSaveParticipants = async () => {
+    if (!activeConv || savingParticipants) return;
+    if (participantDraftIds.length === 0) {
+      toast.warning('Selecciona agentes', 'El chat necesita al menos un agente participante.');
+      return;
+    }
+
+    setSavingParticipants(true);
+    try {
+      await updateParticipants(activeConv.id, participantDraftIds);
+      setParticipantsModalOpen(false);
+      toast.success('Equipo actualizado', 'Los próximos mensajes usarán los agentes seleccionados.');
+    } catch (error) {
+      toast.error('No se pudo actualizar el equipo', error instanceof Error ? error.message : 'Intenta de nuevo.');
+    } finally {
+      setSavingParticipants(false);
     }
   };
 
@@ -151,11 +185,21 @@ export const ChatPage: React.FC = () => {
         {/* Participating Agents in Active Session */}
         {activeConv && (
           <Card className="h-64 shrink-0 flex flex-col overflow-hidden">
-            <CardHeader className="py-2.5 px-4 border-b border-border-default">
+            <CardHeader className="py-2.5 px-4 border-b border-border-default flex flex-row items-center justify-between">
               <CardTitle className="text-caption font-[510] text-fg-secondary flex items-center gap-1.5">
                 <Users className="h-3.5 w-3.5 text-fg-brand" />
                 Agentes Participantes ({activeConv.participantAgentIds.length})
               </CardTitle>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-caption"
+                onClick={openParticipantsEditor}
+                disabled={isSimulating}
+                title="Cambiar agentes de esta conversación"
+              >
+                <Settings2 className="mr-1 h-3.5 w-3.5" /> Cambiar
+              </Button>
             </CardHeader>
             <div className="flex-1 overflow-y-auto p-2 space-y-1.5 text-caption">
               {activeConv.participantAgentIds.map((agId) => {
@@ -599,6 +643,73 @@ export const ChatPage: React.FC = () => {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {participantsModalOpen && activeConv && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+          <div className="w-full max-w-md rounded-cards border border-border-default bg-bg-card p-5 shadow-md">
+            <h3 className="text-subtitle font-[510] text-fg-primary mb-1">Cambiar agentes participantes</h3>
+            <p className="text-caption text-fg-secondary mb-4">
+              Elige qué perfiles podrán coordinar y recibir tareas en “{activeConv.title}”.
+            </p>
+
+            <div className="space-y-1.5 max-h-72 overflow-y-auto">
+              {agents.map((agent) => {
+                const isSelected = participantDraftIds.includes(agent.id);
+                return (
+                  <button
+                    key={agent.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setParticipantDraftIds((current) => isSelected
+                      ? current.filter((id) => id !== agent.id)
+                      : [...current, agent.id])}
+                    className={`w-full p-2 rounded-buttons border text-caption flex items-center justify-between text-left transition-colors ${
+                      isSelected
+                        ? 'bg-bg-brand-subtle/40 border-border-brand text-fg-primary'
+                        : 'bg-bg-card/40 border-border-default text-fg-secondary hover:bg-bg-surface'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <AgentAvatar agentName={agent.name} role={agent.role} providerId={agent.providerId} size="xs" />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{agent.name}</span>
+                        <span className="block truncate text-caption text-fg-muted">{agent.role} · {agent.providerId} · {agent.modelId}</span>
+                      </span>
+                    </span>
+                    <Badge variant={isSelected ? 'success' : 'outline'} className="ml-2 shrink-0 text-caption">
+                      {isSelected ? 'Incluido' : 'Añadir'}
+                    </Badge>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-3 text-caption text-fg-muted">
+              Mantén al menos un agente. El coordinador y las delegaciones se limitan a esta selección.
+            </p>
+            <div className="flex justify-end gap-2 pt-4 mt-4 border-t border-border-default">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setParticipantsModalOpen(false)}
+                disabled={savingParticipants}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={handleSaveParticipants}
+                isLoading={savingParticipants}
+              >
+                Guardar equipo
+              </Button>
+            </div>
           </div>
         </div>
       )}

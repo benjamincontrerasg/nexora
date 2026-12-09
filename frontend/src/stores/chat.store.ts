@@ -194,6 +194,7 @@ interface ChatState {
   getActiveConversation: () => Conversation | undefined;
   loadConversations: () => Promise<void>;
   createConversation: (title: string, participantAgentIds: string[]) => Promise<Conversation>;
+  updateParticipants: (conversationId: string, participantAgentIds: string[]) => Promise<void>;
   sendMessage: (content: string) => Promise<void>;
   respondToApproval: (approvalId: string, approved: boolean) => Promise<void>;
   pauseSimulation: () => void;
@@ -235,6 +236,13 @@ export const useChatStore = create<ChatState>()(
           activeConversationId: newConv.id,
         }));
         return newConv;
+      },
+
+      updateParticipants: async (conversationId, participantAgentIds) => {
+        const updated = await chatService.updateParticipants(conversationId, participantAgentIds);
+        set((state) => ({
+          conversations: state.conversations.map((conversation) => conversation.id === conversationId ? updated : conversation),
+        }));
       },
 
       sendMessage: async (content: string) => {

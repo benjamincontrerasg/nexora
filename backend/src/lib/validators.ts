@@ -79,7 +79,11 @@ export const executeWorkflowSchema = z.object({
 
 export const createConversationSchema = z.object({
   title: z.string().trim().min(1, 'El título no puede estar vacío').max(120),
-  participantAgentIds: z.array(z.string()).default([]),
+  participantAgentIds: z.array(z.string()).min(1, 'Selecciona al menos un agente.'),
+});
+
+export const updateConversationParticipantsSchema = z.object({
+  participantAgentIds: z.array(z.string()).min(1, 'El chat debe tener al menos un agente.'),
 });
 
 export const sendMessageSchema = z.object({
