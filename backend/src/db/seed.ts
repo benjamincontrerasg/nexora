@@ -315,13 +315,20 @@ export async function seedDatabase() {
   if ((adminEmail || adminPassword) && (!adminEmail || !adminPassword || adminPassword.length < 12)) {
     throw new Error('Para crear el administrador inicial define ADMIN_EMAIL y una ADMIN_PASSWORD de al menos 12 caracteres.');
   }
-  if (adminEmail && adminPassword && !db.select().from(schema.users).where(eq(schema.users.email, adminEmail)).get()) {
-    db.insert(schema.users).values({
-      id: 'user-admin-initial', email: adminEmail,
-      name: process.env.ADMIN_NAME || 'NEXORA Administrator', role: 'admin',
-      organizationId: 'org-default', passwordHash: await bcrypt.hash(adminPassword, 12),
-      createdAt: new Date().toISOString(),
-    }).run();
+  if (adminEmail && adminPassword) {
+    const existingAdmin = db.select().from(schema.users).where(eq(schema.users.email, adminEmail)).get();
+    const existingBootstrapUser = db.select().from(schema.users).where(eq(schema.users.id, 'user-admin-initial')).get();
+
+    if (!existingAdmin && !existingBootstrapUser) {
+      db.insert(schema.users).values({
+        id: 'user-admin-initial', email: adminEmail,
+        name: process.env.ADMIN_NAME || 'NEXORA Administrator', role: 'admin',
+        organizationId: 'org-default', passwordHash: await bcrypt.hash(adminPassword, 12),
+        createdAt: new Date().toISOString(),
+      }).run();
+    } else if (!existingAdmin && existingBootstrapUser) {
+      console.warn('[Seed] Skipping initial admin creation because the bootstrap user ID already exists.');
+    }
   }
 
   console.log('[Seed] Database initialization completed successfully.');
