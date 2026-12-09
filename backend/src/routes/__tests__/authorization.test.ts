@@ -53,7 +53,7 @@ describe('API authentication and role authorization', () => {
     expect(versioned.statusCode).toBe(401);
   });
 
-  it('lets viewers read providers but blocks provider credential changes', async () => {
+  it('blocks viewers from product APIs, including provider data and credential changes', async () => {
     const token = tokenFor('viewer');
     const headers = { authorization: `Bearer ${token}` };
     const read = await app.inject({ method: 'GET', url: '/v1/providers', headers });
@@ -61,7 +61,7 @@ describe('API authentication and role authorization', () => {
       method: 'POST', url: '/v1/providers/anthropic/connect', headers,
       payload: { apiKey: 'test-key' },
     });
-    expect(read.statusCode).toBe(200);
+    expect(read.statusCode).toBe(403);
     expect(connect.statusCode).toBe(403);
   });
 
