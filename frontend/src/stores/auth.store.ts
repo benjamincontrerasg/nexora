@@ -19,6 +19,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  notice: string | null;
 
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
@@ -34,9 +35,10 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: false,
       error: null,
+      notice: null,
 
       login: async (email: string, password: string) => {
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, notice: null });
         try {
           const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001/v1';
           const res = await fetch(`${apiBase.replace(/\/v1\/?$/, '')}/auth/login`, {
@@ -52,6 +54,18 @@ export const useAuthStore = create<AuthState>()(
           }
 
           const data = await res.json();
+          if (data.user?.role === 'viewer') {
+            if (typeof window !== 'undefined') localStorage.removeItem('NEXORA-token');
+            set({
+              user: null,
+              token: null,
+              isAuthenticated: false,
+              isLoading: false,
+              error: null,
+              notice: 'Tu cuenta está pendiente de aprobación por un administrador. Podrás acceder cuando te asignen un rol.',
+            });
+            return false;
+          }
           if (typeof window !== 'undefined') {
             localStorage.setItem('NEXORA-token', data.token);
           }
@@ -62,6 +76,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             isLoading: false,
             error: null,
+            notice: null,
           });
           return true;
         } catch (err: any) {
@@ -71,7 +86,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       register: async (name: string, email: string, password: string) => {
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, notice: null });
         try {
           const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001/v1';
           const res = await fetch(`${apiBase.replace(/\/v1\/?$/, '')}/auth/register`, {
@@ -87,13 +102,14 @@ export const useAuthStore = create<AuthState>()(
           }
 
           const data = await res.json();
-          if (typeof window !== 'undefined') localStorage.setItem('NEXORA-token', data.token);
+          if (typeof window !== 'undefined') localStorage.removeItem('NEXORA-token');
           set({
-            user: data.user,
-            token: data.token,
-            isAuthenticated: true,
+            user: null,
+            token: null,
+            isAuthenticated: false,
             isLoading: false,
             error: null,
+            notice: 'Tu cuenta fue creada y está pendiente de aprobación por un administrador. Podrás acceder cuando te asignen un rol.',
           });
           return true;
         } catch (err: any) {
@@ -111,10 +127,11 @@ export const useAuthStore = create<AuthState>()(
           token: null,
           isAuthenticated: false,
           error: null,
+          notice: null,
         });
       },
 
-      clearError: () => set({ error: null }),
+      clearError: () => set({ error: null, notice: null }),
     }),
     {
       name: 'NEXORA-auth-storage',
