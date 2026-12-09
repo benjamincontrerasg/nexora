@@ -20,11 +20,13 @@ export function useConnectProvider() {
       id,
       apiKey,
       defaultModelId,
+      apiEndpoint,
     }: {
       id: ProviderId;
-      apiKey: string;
+      apiKey?: string;
       defaultModelId?: string;
-    }) => providersService.connectProvider(id, apiKey, defaultModelId),
+      apiEndpoint?: string;
+    }) => providersService.connectProvider(id, apiKey, defaultModelId, apiEndpoint),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: PROVIDERS_QUERY_KEY });
       toast.success('Proveedor conectado', data.message);
@@ -54,10 +56,11 @@ export function useTestProvider() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: ProviderId) => providersService.testConnection(id),
+    mutationFn: ({ id, apiEndpoint }: { id: ProviderId; apiEndpoint?: string }) => providersService.testConnection(id, apiEndpoint),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: PROVIDERS_QUERY_KEY });
-      toast.success('Prueba de conexión exitosa', data.message);
+      if (data.success) toast.success('Prueba de conexión exitosa', data.message);
+      else toast.error('No se pudo conectar', data.message);
     },
     onError: (error: Error) => {
       toast.error('Fallo de prueba', error.message || 'No se pudo verificar la conexión');

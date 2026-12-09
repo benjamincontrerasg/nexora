@@ -33,8 +33,12 @@ export const ProvidersPage: React.FC = () => {
     setTestingId(provider.id);
     setTestNotice(null);
     try {
-      const res = await testMutation.mutateAsync(provider.id);
-      setTestNotice({ id: provider.id, text: `Conexión correcta · ${res.latencyMs} ms` });
+      const res = await testMutation.mutateAsync({ id: provider.id, apiEndpoint: provider.id === 'ollama' ? provider.apiEndpoint : undefined });
+      setTestNotice({
+        id: provider.id,
+        text: res.success ? `Conexión correcta · ${res.latencyMs} ms` : res.message,
+        isError: !res.success,
+      });
     } catch {
       setTestNotice({ id: provider.id, text: 'No se pudo conectar', isError: true });
     } finally {

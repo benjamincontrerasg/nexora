@@ -35,7 +35,9 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
   useEffect(() => {
     if (provider) {
       setSelectedModel(provider.defaultModelId || provider.models[0]?.id || '');
-      setCustomEndpoint(provider.apiEndpoint || '');
+      setCustomEndpoint(provider.id === 'ollama'
+        ? (provider.apiEndpoint === 'http://localhost:11434' ? 'http://host.docker.internal:11434' : provider.apiEndpoint || 'http://host.docker.internal:11434')
+        : provider.apiEndpoint || '');
       setTestResult(null);
       setApiKey('');
     } else {
@@ -55,8 +57,11 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
   const handleTest = async () => {
     setTestResult(null);
     try {
-      const res = await testMutation.mutateAsync(provider.id);
-      setTestResult({ success: true, message: `Conexión correcta. Latencia: ${res.latencyMs} ms` });
+      const res = await testMutation.mutateAsync({
+        id: provider.id,
+        apiEndpoint: provider.id === 'ollama' ? customEndpoint.trim() : undefined,
+      });
+      setTestResult({ success: res.success, message: res.message });
     } catch (err: any) {
       setTestResult({ success: false, message: `Falló la prueba: ${err.message || 'Error desconocido'}` });
     }
@@ -69,6 +74,7 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
         id: provider.id,
         apiKey: apiKey.trim(),
         defaultModelId: selectedModel || undefined,
+        apiEndpoint: provider.id === 'ollama' ? customEndpoint.trim() : undefined,
       });
       // Clear sensitive memory immediately
       setApiKey('');
@@ -139,10 +145,14 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
                 </label>
                 <Input
                   type="text"
-                  placeholder="http://localhost:11434"
+                  placeholder="http://host.docker.internal:11434"
                   value={customEndpoint}
                   onChange={(e) => setCustomEndpoint(e.target.value)}
+                  required
                 />
+                <p className="mt-1 text-caption text-fg-muted">
+                  Usa host.docker.internal si Ollama está instalado en Windows y Nexora corre en Docker.
+                </p>
               </div>
             )}
 

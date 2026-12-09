@@ -69,10 +69,11 @@ export class AIEngine {
     // Check Ollama if provider is Ollama
     if (agent.providerId === 'ollama') {
       try {
-        const endpoint = provider?.apiEndpoint || 'http://localhost:11434';
+        const endpoint = provider?.apiEndpoint || 'http://host.docker.internal:11434';
         return await this.callOllama(endpoint, agent, history, userPrompt, onChunk);
       } catch (err: any) {
         console.warn(`[AI Engine Ollama Offline]`, err.message);
+        throw new Error(`Falló la llamada a Ollama: ${err.message}`);
       }
     }
 

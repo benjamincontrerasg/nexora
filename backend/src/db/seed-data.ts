@@ -155,7 +155,7 @@ export const initialProviders: AIProvider[] = [
     status: 'connected',
     defaultModelId: 'llama3.3-70b',
     hasApiKey: false,
-    apiEndpoint: 'http://localhost:11434',
+    apiEndpoint: 'http://host.docker.internal:11434',
     latencyMs: 38,
     lastTested: '2026-11-13T18:10:00Z',
     rateLimits: { requestsPerMin: 9999, tokensPerMin: 999999 },

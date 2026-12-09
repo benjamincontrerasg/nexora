@@ -41,8 +41,9 @@ export const providersService = {
 
   async connectProvider(
     id: ProviderId,
-    apiKey: string,
-    defaultModelId?: string
+    apiKey?: string,
+    defaultModelId?: string,
+    apiEndpoint?: string
   ): Promise<{ success: boolean; message: string }> {
     if (isMockMode()) {
       await new Promise((r) => setTimeout(r, 100));
@@ -50,7 +51,8 @@ export const providersService = {
       if (!target) throw new Error(`Proveedor '${id}' no encontrado`);
 
       target.status = 'connected';
-      target.hasApiKey = true;
+      target.hasApiKey = id !== 'ollama' && Boolean(apiKey);
+      if (id === 'ollama' && apiEndpoint) target.apiEndpoint = apiEndpoint;
       target.lastTested = new Date().toISOString();
       target.latencyMs = Math.floor(Math.random() * 80) + 40;
 
@@ -70,7 +72,7 @@ export const providersService = {
 
     return apiClient<{ success: boolean; message: string }>(`/providers/${id}/connect`, {
       method: 'POST',
-      body: JSON.stringify({ apiKey, defaultModelId }),
+      body: JSON.stringify({ apiKey, defaultModelId, apiEndpoint }),
     });
   },
 
@@ -120,7 +122,7 @@ export const providersService = {
     });
   },
 
-  async testConnection(id: ProviderId): Promise<{ success: boolean; latencyMs: number; message: string }> {
+  async testConnection(id: ProviderId, apiEndpoint?: string): Promise<{ success: boolean; latencyMs: number; message: string }> {
     if (isMockMode()) {
       await new Promise((r) => setTimeout(r, 100));
       const target = mockProviders.find((p) => p.id === id);
@@ -129,6 +131,7 @@ export const providersService = {
         target.latencyMs = latency;
         target.lastTested = new Date().toISOString();
         target.status = 'connected';
+        if (id === 'ollama' && apiEndpoint) target.apiEndpoint = apiEndpoint;
       }
       return {
         success: true,
@@ -139,6 +142,7 @@ export const providersService = {
 
     return apiClient<{ success: boolean; latencyMs: number; message: string }>(`/providers/${id}/test`, {
       method: 'POST',
+      body: JSON.stringify({ apiEndpoint }),
     });
   },
 };

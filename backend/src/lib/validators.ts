@@ -1,9 +1,14 @@
 import { z } from 'zod';
 
 export const connectProviderSchema = z.object({
-  apiKey: z.string().min(1, 'API key es requerida'),
+  apiKey: z.string().optional(),
   defaultModelId: z.string().optional(),
+  apiEndpoint: z.string().url('Endpoint del proveedor no válido').optional(),
 });
+
+export const testProviderSchema = z.object({
+  apiEndpoint: z.string().url('Endpoint del proveedor no válido').optional(),
+}).optional();
 
 export const updateProviderSchema = z.object({
   defaultModelId: z.string().min(1, 'defaultModelId es requerido'),

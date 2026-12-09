@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { providerService } from '../services/provider.service.js';
-import { connectProviderSchema, updateProviderSchema } from '../lib/validators.js';
+import { connectProviderSchema, testProviderSchema, updateProviderSchema } from '../lib/validators.js';
 import { requireRole } from '../lib/auth.js';
 
 export async function providersRoutes(fastify: FastifyInstance) {
@@ -12,12 +12,12 @@ export async function providersRoutes(fastify: FastifyInstance) {
     return providerService.getById(req.params.id);
   });
 
-  fastify.post<{ Params: { id: string }; Body: { apiKey: string; defaultModelId?: string } }>(
+  fastify.post<{ Params: { id: string }; Body: { apiKey?: string; defaultModelId?: string; apiEndpoint?: string } }>(
     '/providers/:id/connect',
     { preHandler: requireRole('owner', 'admin') },
     async (req) => {
       const parsed = connectProviderSchema.parse(req.body);
-      return providerService.connect(req.params.id, parsed.apiKey, parsed.defaultModelId);
+      return providerService.connect(req.params.id, parsed.apiKey, parsed.defaultModelId, parsed.apiEndpoint);
     }
   );
 
@@ -34,7 +34,8 @@ export async function providersRoutes(fastify: FastifyInstance) {
     }
   );
 
-  fastify.post<{ Params: { id: string } }>('/providers/:id/test', { preHandler: requireRole('owner', 'admin') }, async (req) => {
-    return providerService.testConnection(req.params.id);
+  fastify.post<{ Params: { id: string }; Body: { apiEndpoint?: string } }>('/providers/:id/test', { preHandler: requireRole('owner', 'admin') }, async (req) => {
+    const parsed = testProviderSchema.parse(req.body);
+    return providerService.testConnection(req.params.id, parsed?.apiEndpoint);
   });
 }
