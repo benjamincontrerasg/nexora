@@ -28,7 +28,7 @@ services:
       - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@example.com}
       - ADMIN_NAME=${ADMIN_NAME:-NEXORA Administrator}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en el archivo .env}
-      - ALLOW_PUBLIC_REGISTRATION=${ALLOW_PUBLIC_REGISTRATION:-false}
+      - ALLOW_PUBLIC_REGISTRATION=${ALLOW_PUBLIC_REGISTRATION:-true}
     volumes:
       - nexora-db-data:/app/data
 

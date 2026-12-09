@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth.store';
-import { Shield, Lock, Mail, ArrowRight, Bot, CheckCircle2 } from 'lucide-react';
+import { Shield, Lock, Mail, ArrowRight, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login, isLoading, error, clearError } = useAuthStore();
+  const { login, register, isLoading, error, clearError } = useAuthStore();
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await login(email, password);
+    const success = isRegistering
+      ? await register(name, email, password)
+      : await login(email, password);
     if (success) {
       navigate('/');
     }
@@ -43,8 +47,12 @@ export const LoginPage: React.FC = () => {
         <div className="rounded-[12px] border border-border-default bg-bg-card p-6 shadow-2xl backdrop-blur-sm">
           <div className="flex items-center justify-between mb-6 pb-4 border-b border-border-default">
             <div>
-              <h2 className="text-subtitle font-[510] text-[#ffffff]">Iniciar Sesión</h2>
-              <p className="text-caption text-fg-secondary">Accede a la consola de control</p>
+              <h2 className="text-subtitle font-[510] text-[#ffffff]">
+                {isRegistering ? 'Crear Cuenta' : 'Iniciar Sesión'}
+              </h2>
+              <p className="text-caption text-fg-secondary">
+                {isRegistering ? 'Regístrate para acceder a NEXORA' : 'Accede a la consola de control'}
+              </p>
             </div>
             <Badge variant="outline" className="border-border-brand text-fg-brand text-caption">
               RBAC v1.0
@@ -61,6 +69,26 @@ export const LoginPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isRegistering && (
+              <div>
+                <label className="block text-caption font-medium text-fg-secondary mb-1.5">
+                  Nombre
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-fg-secondary" />
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    minLength={2}
+                    autoComplete="name"
+                    placeholder="Tu nombre"
+                    className="w-full rounded-[6px] border border-border-default bg-[rgba(255,255,255,0.02)] pl-10 pr-3 py-2 text-body text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-[#62666d]"
+                  />
+                </div>
+              </div>
+            )}
             <div>
               <label className="block text-caption font-medium text-fg-secondary mb-1.5">
                 Correo Electrónico
@@ -89,6 +117,8 @@ export const LoginPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  minLength={isRegistering ? 12 : 6}
+                  autoComplete={isRegistering ? 'new-password' : 'current-password'}
                   placeholder="••••••••"
                   className="w-full rounded-[6px] border border-border-default bg-[rgba(255,255,255,0.02)] pl-10 pr-3 py-2 text-body text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-[#62666d]"
                 />
@@ -101,15 +131,31 @@ export const LoginPage: React.FC = () => {
               className="w-full flex items-center justify-center gap-2 rounded-[6px] bg-bg-brand py-2.5 px-4 text-body font-[510] text-[#ffffff] hover:brightness-110 transition-colors cursor-pointer shadow-sm disabled:opacity-50"
             >
               {isLoading ? (
-                <span>Autenticando...</span>
+                <span>{isRegistering ? 'Creando cuenta...' : 'Autenticando...'}</span>
               ) : (
                 <>
-                  <span>Ingresar a la Plataforma</span>
+                  <span>{isRegistering ? 'Crear cuenta' : 'Ingresar a la Plataforma'}</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
           </form>
+
+          {isRegistering && (
+            <p className="mt-4 text-caption text-fg-secondary text-center">
+              Las cuentas nuevas comienzan con acceso de solo lectura.
+            </p>
+          )}
+
+          <div className="mt-5 text-center">
+            <button
+              type="button"
+              onClick={() => { setIsRegistering((value) => !value); clearError(); }}
+              className="text-caption text-fg-brand hover:underline cursor-pointer"
+            >
+              {isRegistering ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Crear cuenta'}
+            </button>
+          </div>
 
         </div>
 

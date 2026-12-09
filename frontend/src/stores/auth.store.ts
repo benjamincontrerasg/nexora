@@ -21,6 +21,7 @@ interface AuthState {
   error: string | null;
 
   login: (email: string, password: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string) => Promise<boolean>;
   logout: () => void;
   clearError: () => void;
 }
@@ -55,6 +56,38 @@ export const useAuthStore = create<AuthState>()(
             localStorage.setItem('NEXORA-token', data.token);
           }
 
+          set({
+            user: data.user,
+            token: data.token,
+            isAuthenticated: true,
+            isLoading: false,
+            error: null,
+          });
+          return true;
+        } catch (err: any) {
+          set({ isLoading: false, error: err.message || 'Error al conectar con el servidor de autenticación' });
+          return false;
+        }
+      },
+
+      register: async (name: string, email: string, password: string) => {
+        set({ isLoading: true, error: null });
+        try {
+          const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001/v1';
+          const res = await fetch(`${apiBase.replace(/\/v1\/?$/, '')}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({ message: 'No se pudo crear la cuenta' }));
+            set({ isLoading: false, error: err.message || 'No se pudo crear la cuenta' });
+            return false;
+          }
+
+          const data = await res.json();
+          if (typeof window !== 'undefined') localStorage.setItem('NEXORA-token', data.token);
           set({
             user: data.user,
             token: data.token,

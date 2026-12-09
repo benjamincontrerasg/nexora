@@ -20,7 +20,7 @@ npm --prefix bridge ci
 npm run build
 ```
 
-El backend aplica automáticamente las migraciones SQLite versionadas de `backend/drizzle` al arrancar. `npm --prefix backend run seed` agrega los datos iniciales y crea el administrador solo si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Las contraseñas se almacenan con bcrypt. El registro público está deshabilitado por defecto; para habilitarlo define `ALLOW_PUBLIC_REGISTRATION=true`. Los usuarios que se registran públicamente reciben el rol `viewer`.
+El backend aplica automáticamente las migraciones SQLite versionadas de `backend/drizzle` al arrancar. `npm --prefix backend run seed` agrega los datos iniciales y crea el administrador solo si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Las contraseñas se almacenan con bcrypt. El registro público está deshabilitado en backend por defecto; para habilitarlo define `ALLOW_PUBLIC_REGISTRATION=true`. El Compose local lo activa mientras publica los puertos en loopback. Los usuarios que se registran públicamente reciben el rol `viewer`.
 
 ## Variables
 
@@ -42,7 +42,7 @@ Para levantar el stack local en Docker, copia y completa los secretos de `.env.e
 docker compose up --build
 ```
 
-Compose requiere `ENCRYPTION_KEY`, `JWT_SECRET` y `ADMIN_PASSWORD`; crea esa cuenta inicial y mantiene el registro público deshabilitado por defecto. El stack local publica la UI en `http://localhost` y la API en `http://localhost:3001`.
+Compose requiere `ENCRYPTION_KEY`, `JWT_SECRET` y `ADMIN_PASSWORD`; crea esa cuenta inicial y habilita el alta local de cuentas viewer. El stack publica la UI en `http://localhost` y la API en `http://localhost:3001`. Define `ALLOW_PUBLIC_REGISTRATION=false` si quieres desactivarla.
 
 ## Verificación
 
