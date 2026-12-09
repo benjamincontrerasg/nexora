@@ -4,8 +4,17 @@ import { registerMCPServerSchema, toggleMCPActivationSchema } from '../lib/valid
 import { requireRole } from '../lib/auth.js';
 
 export async function mcpRoutes(fastify: FastifyInstance) {
-  fastify.get('/mcp/servers', async () => {
-    return mcpService.getAll();
+  fastify.get('/mcp/servers', async (req) => {
+    const servers = await mcpService.getAll();
+    if (req.authUser?.role === 'owner' || req.authUser?.role === 'admin') return servers;
+
+    // Developers can inspect server configuration, but never receive environment values.
+    return servers.map((server) => ({
+      ...server,
+      env: server.env
+        ? Object.fromEntries(Object.keys(server.env).map((name) => [name, '']))
+        : undefined,
+    }));
   });
 
   fastify.post('/mcp/servers', { preHandler: requireRole('owner', 'admin') }, async (req) => {
