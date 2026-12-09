@@ -122,17 +122,7 @@ export const WorkflowBuilderPage: React.FC = () => {
   );
 
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
-    // Si no es un agente de Claude o si ya está expandido, abrir drawer
-    const isClaude =
-      node.type === 'agentNode' &&
-      ((node.data?.label as string || '').toLowerCase().includes('developer') ||
-       (node.data?.label as string || '').toLowerCase().includes('coordinator') ||
-       (node.data?.agentId as string || '').toLowerCase().includes('developer') ||
-       (node.data?.agentId as string || '').toLowerCase().includes('coordinator'));
-
-    if (!isClaude || node.data?.isExpanded) {
-      setSelectedNode(node);
-    }
+    setSelectedNode(node);
   }, []);
 
   const onNodeDoubleClick = useCallback((_: React.MouseEvent, node: Node) => {

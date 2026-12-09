@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ProviderLogo } from '@/components/shared/ProviderLogo';
+import { useAgents } from '@/features/agents/hooks';
 
 // Shared visual language for every workflow node
 const NodeWrapper = ({
@@ -121,6 +122,7 @@ export const StartNode = memo((props: any) => {
 
 export const AgentNode = memo((props: any) => {
   const { data, selected, dragging } = props;
+  const { data: agents = [] } = useAgents();
   const [internalExpanded, setInternalExpanded] = React.useState(false);
   const [isPressed, setIsPressed] = React.useState(false);
 
@@ -134,9 +136,11 @@ export const AgentNode = memo((props: any) => {
   const isExpanded = data?.isExpanded ?? internalExpanded;
   const label = (data?.label || '').toLowerCase();
   const agentId = (data?.agentId || '').toLowerCase();
+  const assignedAgent = agents.find((agent) => agent.id === data?.agentId);
 
   const providerId =
     data?.providerId ||
+    assignedAgent?.providerId ||
     (label.includes('architect') || agentId.includes('architect')
       ? 'openai'
       : label.includes('developer') || agentId.includes('developer')

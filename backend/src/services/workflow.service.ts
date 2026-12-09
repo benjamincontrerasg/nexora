@@ -284,7 +284,12 @@ export const workflowService = {
         }
       } else if (isAgentNode) {
         if (!node.data.agentId) throw new Error(`El nodo '${node.data.label}' no tiene un agente asignado.`);
-        const agent = await agentService.getById(node.data.agentId);
+        const configuredAgent = await agentService.getById(node.data.agentId);
+        const agent = {
+          ...configuredAgent,
+          providerId: node.data.providerId || configuredAgent.providerId,
+          modelId: node.data.modelId || configuredAgent.modelId,
+        };
         const prompt = String(node.data.config?.prompt || node.data.description || wf.description || JSON.stringify(context));
         const result = await aiEngine.generateAgentResponse(agent, [], prompt);
         currentTokens += result.tokensUsed;

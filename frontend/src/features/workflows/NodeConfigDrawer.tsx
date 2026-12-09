@@ -5,8 +5,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { useAgents } from '@/features/agents/hooks';
+import { useProviders } from '@/features/providers/hooks';
 import { useMCPStore } from '@/stores/mcp.store';
 import { X, Trash2, Settings, ShieldAlert } from 'lucide-react';
+import { ProviderLogo } from '@/components/shared/ProviderLogo';
 
 interface NodeConfigDrawerProps {
   selectedNode: any;
@@ -22,6 +24,7 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
   onDelete,
 }) => {
   const { data: agents = [] } = useAgents();
+  const { data: providers = [] } = useProviders();
   const { getAllTools } = useMCPStore();
   const allTools = getAllTools();
 
@@ -29,6 +32,14 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
 
   const data = selectedNode.data;
   const nodeType = data.nodeType || 'agent';
+  const selectedAgent = agents.find((agent) => agent.id === data.agentId);
+  const selectedProviderId = data.providerId || selectedAgent?.providerId;
+  const selectedProvider = providers.find((provider) => provider.id === selectedProviderId);
+  const selectedModelId = data.modelId || (
+    selectedProviderId === selectedAgent?.providerId
+      ? selectedAgent?.modelId
+      : selectedProvider?.defaultModelId
+  );
 
   const handleChange = (key: string, value: any) => {
     onUpdate(selectedNode.id, {
@@ -80,21 +91,87 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
 
         {/* Dynamic configuration according to node type */}
         {nodeType === 'agent' && (
-          <div>
-            <label className="block text-caption font-medium text-fg-secondary mb-1">
-              Agente Autónomo Responsable
-            </label>
-            <Select
-              value={data.agentId || ''}
-              onChange={(e) => handleChange('agentId', e.target.value)}
-            >
-              <option value="">Selecciona un agente...</option>
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.role})
-                </option>
-              ))}
-            </Select>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-caption font-medium text-fg-secondary mb-1">
+                Agente Autónomo Responsable
+              </label>
+              <Select
+                value={data.agentId || ''}
+                onChange={(e) => {
+                  const agent = agents.find((item) => item.id === e.target.value);
+                  onUpdate(selectedNode.id, {
+                    ...data,
+                    agentId: e.target.value,
+                    providerId: agent?.providerId,
+                    modelId: agent?.modelId,
+                  });
+                }}
+              >
+                <option value="">Selecciona un agente...</option>
+                {agents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.role})
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-caption font-medium text-fg-secondary mb-2">
+                Proveedor de IA para este nodo
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {providers.map((provider) => {
+                  const isSelected = selectedProviderId === provider.id;
+                  const isConnected = provider.status === 'connected';
+                  return (
+                    <button
+                      key={provider.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => onUpdate(selectedNode.id, {
+                        ...data,
+                        providerId: provider.id,
+                        modelId: provider.defaultModelId || provider.models[0]?.id || '',
+                      })}
+                      className={`flex items-center gap-2 rounded-buttons border p-2 text-left transition-colors ${
+                        isSelected
+                          ? 'border-border-brand bg-bg-brand-subtle/30'
+                          : 'border-border-default hover:border-border-hover hover:bg-bg-surface'
+                      }`}
+                    >
+                      <ProviderLogo providerId={provider.id} size="sm" showBackground={false} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-caption font-medium text-fg-primary">{provider.name}</span>
+                        <span className={`block text-[11px] ${isConnected ? 'text-fg-success' : 'text-fg-muted'}`}>
+                          {isConnected ? 'Conectado' : 'Sin conexión'}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {selectedProvider && (
+              <div>
+                <label className="block text-caption font-medium text-fg-secondary mb-1">
+                  Modelo
+                </label>
+                <Select
+                  value={selectedModelId || ''}
+                  onChange={(e) => handleChange('modelId', e.target.value)}
+                >
+                  {selectedProvider.models.map((model) => (
+                    <option key={model.id} value={model.id}>{model.name}</option>
+                  ))}
+                </Select>
+                <p className="mt-1 text-caption text-fg-muted">
+                  El nodo usará este proveedor y modelo al ejecutar el workflow.
+                </p>
+              </div>
+            )}
           </div>
         )}
 
