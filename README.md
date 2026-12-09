@@ -36,6 +36,14 @@ npm run dev:frontend
 npm run dev:bridge
 ```
 
+Para levantar el stack local en Docker, copia y completa los secretos de `.env.example` y ejecuta:
+
+```bash
+docker compose up --build
+```
+
+Compose requiere `ENCRYPTION_KEY`, `JWT_SECRET` y `ADMIN_PASSWORD`; crea esa cuenta inicial y mantiene el registro público deshabilitado por defecto. El stack local publica la UI en `http://localhost` y la API en `http://localhost:3001`.
+
 ## Verificación
 
 ```bash
