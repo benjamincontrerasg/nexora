@@ -11,6 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@hookform/resolvers": "^7.0.6",
     "@tanstack/react-query": "^5.107.1",
     "@xyflow/react": "^12.12.1",

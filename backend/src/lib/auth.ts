@@ -68,6 +68,12 @@ export const requireWebSocketAuth: preHandlerHookHandler = async (request, reply
     unauthorized(reply, 'Token WebSocket inválido o expirado.');
     return;
   }
+  if (user.role === 'viewer') {
+    return reply.status(403).send({
+      code: 'FORBIDDEN',
+      message: 'Tu rol no tiene permiso para recibir eventos en tiempo real.',
+    });
+  }
   request.authUser = user;
   request.authTokenExpiresAt = payload?.exp;
 };

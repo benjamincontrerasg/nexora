@@ -31,8 +31,12 @@ import { CustomSelect } from '@/components/ui/custom-select';
 import { useSettingsStore } from '@/stores/settings.store';
 import { notificationsService, NotificationChannel } from '@/services/notifications.service';
 import { toast } from '@/stores/toast.store';
+import { useAuthStore } from '@/stores/auth.store';
+import { UserManagementPanel } from './UserManagementPanel';
 
 export const SettingsPage: React.FC = () => {
+  const currentUser = useAuthStore((state) => state.user);
+  const canManageWorkspace = currentUser?.role === 'owner' || currentUser?.role === 'admin';
   const {
     settings,
     updateProfile,
@@ -47,7 +51,7 @@ export const SettingsPage: React.FC = () => {
   } = useSettingsStore();
 
   const [activeTab, setActiveTab] = useState<
-    'profile' | 'appearance' | 'preferences' | 'security' | 'backend' | 'localAgent' | 'notifications'
+    'profile' | 'appearance' | 'preferences' | 'security' | 'backend' | 'localAgent' | 'notifications' | 'users'
   >('security');
 
   const [testResult, setTestResult] = useState<string | null>(null);
@@ -64,8 +68,8 @@ export const SettingsPage: React.FC = () => {
   const [isSendingTest, setIsSendingTest] = useState(false);
 
   React.useEffect(() => {
-    notificationsService.getChannels().then(setChannels).catch(console.error);
-  }, []);
+    if (canManageWorkspace) notificationsService.getChannels().then(setChannels).catch(console.error);
+  }, [canManageWorkspace]);
 
   const handleAddChannel = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,9 +128,9 @@ export const SettingsPage: React.FC = () => {
       const res = await fetch(`http://127.0.0.1:${port}/status`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setBridgeTestResult(`✓ Local Bridge conectado en puerto ${port} (${data.platform}) - Procesos activos: ${data.activeProcessesCount}`);
+      setBridgeTestResult(`Puente local conectado en el puerto ${port} (${data.platform}). Procesos activos: ${data.activeProcessesCount}`);
     } catch (e: any) {
-      setBridgeTestResult(`✗ Local Bridge no detectado en puerto ${settings.localAgent.bridgePort || 8765}. Inicia 'npm run dev:bridge' en tu terminal.`);
+      setBridgeTestResult(`No se detectó el puente local en el puerto ${settings.localAgent.bridgePort || 8765}. Inicia «npm run dev:bridge» en una terminal.`);
     } finally {
       setIsTestingBridge(false);
     }
@@ -137,27 +141,30 @@ export const SettingsPage: React.FC = () => {
     setTestResult(null);
     try {
       const res = await testBackendConnection();
-      setTestResult(`✓ ${res.message} (${res.latencyMs}ms)`);
+      setTestResult(`${res.message} · ${res.latencyMs} ms`);
     } catch (e: any) {
-      setTestResult(`✗ Fallo de conexión: ${e.message}`);
+      setTestResult(`Falló la conexión: ${e.message}`);
     } finally {
       setIsTesting(false);
     }
   };
 
   const handleSaveAll = () => {
-    setSaveFeedback('✓ Configuraciones aplicadas con éxito');
+    setSaveFeedback('Configuración guardada');
     setTimeout(() => setSaveFeedback(null), 2500);
   };
 
   const tabs = [
-    { id: 'security', label: 'Seguridad & Credenciales', icon: Shield },
-    { id: 'backend', label: 'Conexión Backend', icon: Server },
-    { id: 'localAgent', label: 'Local Agent & Sandbox', icon: Terminal },
+    { id: 'security', label: 'Seguridad y credenciales', icon: Shield },
+    { id: 'backend', label: 'Conexión al servidor', icon: Server },
+    { id: 'localAgent', label: 'Agente local y entorno aislado', icon: Terminal },
     { id: 'profile', label: 'Perfil de Usuario', icon: User },
     { id: 'preferences', label: 'Preferencias', icon: Sliders },
-    { id: 'appearance', label: 'Apariencia & Tema', icon: Palette },
-    { id: 'notifications', label: 'Notificaciones', icon: Bell },
+    { id: 'appearance', label: 'Apariencia', icon: Palette },
+    ...(canManageWorkspace ? [
+      { id: 'notifications' as const, label: 'Notificaciones', icon: Bell },
+      { id: 'users' as const, label: 'Cuentas y permisos', icon: User },
+    ] : []),
   ] as const;
 
   return (
@@ -167,10 +174,9 @@ export const SettingsPage: React.FC = () => {
         <div>
           <h2 className="text-title sm:text-2xl font-[510] tracking-tight text-fg-primary flex items-center gap-2">
             Ajustes de la Plataforma
-            <Badge variant="outline" className="font-mono text-caption">v1.0-preview</Badge>
           </h2>
           <p className="mt-1 text-body text-fg-secondary">
-            Administra políticas Zero-Trust, variables de backend, puentes locales MCP y preferencias del sistema.
+            Administra conexiones, permisos, agentes y preferencias del espacio de trabajo.
           </p>
         </div>
 
@@ -198,10 +204,10 @@ export const SettingsPage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] text-caption font-medium transition-all text-left cursor-pointer ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-cards text-caption font-medium transition-all text-left cursor-pointer ${
                   isActive
                     ? 'bg-bg-brand/20 text-fg-brand font-[510] border border-border-brand/40 shadow-sm'
-                    : 'text-fg-secondary hover:bg-bg-card hover:text-[#d0d6e0] border border-transparent'
+                    : 'text-fg-secondary hover:bg-bg-card hover:text-fg-secondary border border-transparent'
                 }`}
               >
                 <Icon className={`h-4 w-4 ${isActive ? 'text-fg-brand' : 'text-fg-muted'}`} />
@@ -217,7 +223,7 @@ export const SettingsPage: React.FC = () => {
                   resetToDefaults();
                 }
               }}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-[6px] text-caption text-fg-muted hover:text-red-400 hover:bg-red-950/20 transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-buttons text-caption text-fg-muted hover:text-red-400 hover:bg-red-950/20 transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Restablecer valores iniciales
@@ -236,12 +242,12 @@ export const SettingsPage: React.FC = () => {
                   Políticas de Seguridad & Gestión de Credenciales
                 </CardTitle>
                 <CardDescription>
-                  Gobernanza Zero-Trust para la ejecución de herramientas y protección de secretos
+                  Reglas de aprobación y protección de credenciales
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Critical Security Rules Box */}
-                <div className="p-4 rounded-[12px] border border-border-brand/60 bg-bg-brand-subtle/30 text-caption text-fg-secondary space-y-2">
+                <div className="p-4 rounded-cards border border-border-brand/60 bg-bg-brand-subtle/30 text-caption text-fg-secondary space-y-2">
                   <span className="font-[510] text-fg-brand flex items-center gap-1.5">
                     <Lock className="h-3.5 w-3.5" /> Directiva de Almacenamiento Seguro (Frontend Safe):
                   </span>
@@ -251,7 +257,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                  <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                     <div>
                       <span className="text-caption font-[510] text-fg-primary block">
                         Aprobación Humana Obligatoria para Herramientas de Escritura
@@ -268,7 +274,7 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                  <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                     <div>
                       <span className="text-caption font-[510] text-fg-primary block">
                         Validación Estricta de Servidores MCP
@@ -283,7 +289,7 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                  <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                     <div>
                       <span className="text-caption font-[510] text-fg-primary block">
                         Telemetría y Diagnóstico Anónimo
@@ -308,7 +314,7 @@ export const SettingsPage: React.FC = () => {
               <CardHeader>
                 <CardTitle className="text-subtitle flex items-center gap-2">
                   <Server className="h-4 w-4 text-fg-brand" />
-                  Configuración de Conexión al Backend
+                  Conexión con el servidor
                 </CardTitle>
                 <CardDescription>
                   Endpoints de servicio REST y WebSocket para sincronización en tiempo real
@@ -343,7 +349,7 @@ export const SettingsPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">
                       Utilizar Adaptador Simulado (Mock API Mode)
@@ -368,7 +374,7 @@ export const SettingsPage: React.FC = () => {
                     className="text-caption"
                   >
                     <Zap className="mr-1.5 h-3.5 w-3.5 text-fg-warning" />
-                    Probar Conexión al Backend
+                    Probar conexión
                   </Button>
 
                   {testResult && (
@@ -387,17 +393,17 @@ export const SettingsPage: React.FC = () => {
               <CardHeader>
                 <CardTitle className="text-subtitle flex items-center gap-2">
                   <Terminal className="h-4 w-4 text-fg-brand" />
-                  Configuración del Local Agent & Bridge MCP
+                  Configuración del puente MCP local
                 </CardTitle>
                 <CardDescription>
                   Parámetros del puente local para ejecución de procesos STDIO de forma aislada
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="p-3.5 rounded-[6px] border border-fg-warning/60 bg-bg-warning/25 text-caption text-fg-warning flex items-start gap-2.5">
+                <div className="p-3.5 rounded-buttons border border-fg-warning/60 bg-bg-warning/25 text-caption text-fg-warning flex items-start gap-2.5">
                   <AlertTriangle className="h-4 w-4 text-fg-warning shrink-0 mt-0.5" />
                   <p className="text-caption leading-relaxed">
-                    El Local Agent corre como un proceso de fondo desacoplado en el host del desarrollador. El frontend web solo envía especificaciones de tareas y nunca ejecuta scripts directos de shell.
+                    El agente local se ejecuta como proceso independiente en el equipo. La interfaz envía tareas y no ejecuta comandos de terminal directamente.
                   </p>
                 </div>
 
@@ -415,7 +421,7 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                  <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                     <div>
                       <span className="text-caption font-[510] text-fg-primary block">
                         Habilitar Local Bridge
@@ -452,7 +458,7 @@ export const SettingsPage: React.FC = () => {
                     {bridgeTestResult && (
                       <span
                         className={`font-mono text-caption ${
-                          bridgeTestResult.startsWith('✓') ? 'text-fg-success' : 'text-fg-error'
+                          bridgeTestResult.startsWith('Puente local conectado') ? 'text-fg-success' : 'text-fg-error'
                         }`}
                       >
                         {bridgeTestResult}
@@ -467,7 +473,7 @@ export const SettingsPage: React.FC = () => {
                     disabled={isTestingBridge}
                     className="shrink-0"
                   >
-                    {isTestingBridge ? 'Comprobando Bridge...' : 'Probar Conexión con Local Bridge'}
+                    {isTestingBridge ? 'Comprobando puente local…' : 'Probar conexión con el puente'}
                   </Button>
                 </div>
               </CardContent>
@@ -532,11 +538,11 @@ export const SettingsPage: React.FC = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-[6px] border border-border-default bg-bg-card/60 gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-buttons border border-border-default bg-bg-card/60 gap-3">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">Tema Visual</span>
                     <span className="text-caption text-fg-secondary block mt-0.5">
-                      Selecciona entre la precisión oscura Midnight o el tema blanco limpio.
+                      Elige entre el tema oscuro y el claro.
                     </span>
                   </div>
                   <div className="w-full sm:w-56">
@@ -544,7 +550,7 @@ export const SettingsPage: React.FC = () => {
                       value={settings.appearance?.theme || 'dark'}
                       onChange={(val) => updateAppearance({ theme: val as 'dark' | 'light' | 'system' })}
                       options={[
-                        { value: 'dark', label: 'Oscuro (Midnight)', description: 'Fondo near-black #08090a' },
+                        { value: 'dark', label: 'Oscuro', description: 'Fondo carbón' },
                         { value: 'light', label: 'Blanco (Claro)', description: 'Lienzo blanco limpio y bordes sutiles' },
                         { value: 'system', label: 'Automático (Sistema)', description: 'Sincronizar con el sistema operativo' },
                       ]}
@@ -552,7 +558,7 @@ export const SettingsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-3.5 rounded-[6px] border border-border-default bg-bg-card/60">
+                <div className="flex items-center justify-between p-3.5 rounded-buttons border border-border-default bg-bg-card/60">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">
                       Reducción de Animaciones
@@ -581,10 +587,10 @@ export const SettingsPage: React.FC = () => {
                 <CardDescription>Comportamiento general de workflows y respuestas</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">
-                      Auto-guardado de Workflows
+                      Guardado automático de flujos
                     </span>
                     <span className="text-caption text-fg-secondary block mt-0.5">
                       Guardar automáticamente modificaciones en el lienzo de React Flow.
@@ -596,7 +602,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">
                       Streaming de Respuestas en Chat
@@ -625,7 +631,7 @@ export const SettingsPage: React.FC = () => {
                 <CardDescription>Alertas en tiempo real y eventos críticos</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">
                       Aprobación Humana Requerida
@@ -642,10 +648,10 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">
-                      Ejecución de Workflow Completada
+                      Flujo completado
                     </span>
                     <span className="text-caption text-fg-secondary block mt-0.5">
                       Avisar al finalizar exitosamente un pipeline de larga duración.
@@ -659,10 +665,10 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60">
+                <div className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60">
                   <div>
                     <span className="text-caption font-[510] text-fg-primary block">
-                      Fallo o Excepción en Pipeline
+                      Error en un flujo
                     </span>
                     <span className="text-caption text-fg-secondary block mt-0.5">
                       Alerta visual en caso de rechazo de seguridad o timeout de agente.
@@ -685,7 +691,7 @@ export const SettingsPage: React.FC = () => {
                         Webhooks Externos (Slack / Discord / Custom)
                       </h4>
                       <p className="text-caption text-fg-secondary">
-                        Envía eventos de seguridad, alertas Zero-Trust y requerimientos de aprobación a tus canales de mensajería.
+                        Envía avisos de seguridad y solicitudes de aprobación a tus canales.
                       </p>
                     </div>
                     <Button
@@ -701,7 +707,7 @@ export const SettingsPage: React.FC = () => {
                   </div>
 
                   {/* Add Channel Form */}
-                  <form onSubmit={handleAddChannel} className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-[12px] border border-border-default bg-bg-card/40">
+                  <form onSubmit={handleAddChannel} className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-cards border border-border-default bg-bg-card/40">
                     <div className="sm:col-span-4">
                       <Input
                         placeholder="Nombre (ej: #ops-alerts)"
@@ -744,17 +750,17 @@ export const SettingsPage: React.FC = () => {
                       channels.map((ch) => (
                         <div
                           key={ch.id}
-                          className="flex items-center justify-between p-3 rounded-[6px] border border-border-default bg-bg-card/60 gap-3"
+                          className="flex items-center justify-between p-3 rounded-buttons border border-border-default bg-bg-card/60 gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <Badge variant={ch.type === 'slack' ? 'default' : ch.type === 'discord' ? 'secondary' : 'outline'} className="capitalize font-mono text-[10px]">
+                            <Badge variant={ch.type === 'slack' ? 'default' : ch.type === 'discord' ? 'secondary' : 'outline'} className="capitalize font-mono text-caption">
                               {ch.type}
                             </Badge>
                             <div className="min-w-0">
                               <span className="text-caption font-[510] text-fg-primary block truncate">
                                 {ch.name}
                               </span>
-                              <span className="text-[11px] text-fg-secondary font-mono truncate block max-w-xs sm:max-w-md">
+                              <span className="text-caption text-fg-secondary font-mono truncate block max-w-xs sm:max-w-md">
                                 {ch.url}
                               </span>
                             </div>
@@ -782,6 +788,8 @@ export const SettingsPage: React.FC = () => {
               </CardContent>
             </Card>
           )}
+
+          {activeTab === 'users' && canManageWorkspace && <UserManagementPanel />}
         </div>
       </div>
     </div>

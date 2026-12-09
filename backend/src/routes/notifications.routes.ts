@@ -4,7 +4,7 @@ import { requireRole } from '../lib/auth.js';
 
 export async function notificationsRoutes(app: FastifyInstance) {
   // GET /notifications/channels - Listar canales configurados
-  app.get('/notifications/channels', async (_req, reply) => {
+  app.get('/notifications/channels', { preHandler: requireRole('owner', 'admin') }, async (_req, reply) => {
     const channels = notificationsService.getChannels();
     return reply.send(channels);
   });

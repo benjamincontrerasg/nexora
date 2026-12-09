@@ -98,10 +98,10 @@ export const ExecutionsPage: React.FC = () => {
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-2.5 py-1 rounded-[6px] text-caption font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-buttons text-caption font-medium transition-colors cursor-pointer ${
                 statusFilter === st
                   ? 'bg-bg-brand text-fg-primary shadow-sm'
-                  : 'bg-bg-card/80 text-fg-secondary hover:bg-bg-surface hover:text-[#d0d6e0] border border-border-default'
+                  : 'bg-bg-card/80 text-fg-secondary hover:bg-bg-surface hover:text-fg-secondary border border-border-default'
               }`}
             >
               {st === 'ALL'
@@ -129,9 +129,9 @@ export const ExecutionsPage: React.FC = () => {
               <div
                 key={exec.id}
                 onClick={() => setSelectedExecutionId(exec.id)}
-                className={`p-3.5 rounded-[12px] border text-left transition-all cursor-pointer ${
+                className={`p-3.5 rounded-cards border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? 'border-border-brand/80 bg-bg-card shadow-lg shadow-violet-950/20'
+                    ? 'border-border-brand/80 bg-bg-card'
                     : 'border-border-default/80 bg-bg-card/40 hover:bg-bg-card/70 hover:border-border-default'
                 }`}
               >
@@ -143,7 +143,7 @@ export const ExecutionsPage: React.FC = () => {
                     </Badge>
                   )}
                   {exec.status === 'running' && (
-                    <Badge variant="default" className="text-caption gap-1 animate-pulse">
+                    <Badge variant="default" className="text-caption gap-1">
                       <Zap className="h-3 w-3" /> Ejecutando
                     </Badge>
                   )}
@@ -176,7 +176,7 @@ export const ExecutionsPage: React.FC = () => {
           })}
 
           {filtered.length === 0 && (
-            <div className="p-8 text-center rounded-[12px] border border-dashed border-border-default text-caption text-fg-secondary">
+            <div className="p-8 text-center rounded-cards border border-dashed border-border-default text-caption text-fg-secondary">
               No se encontraron ejecuciones con los filtros aplicados.
             </div>
           )}
@@ -235,7 +235,7 @@ export const ExecutionsPage: React.FC = () => {
               </CardHeader>
 
               <CardContent className="pt-0">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-[6px] bg-bg-card/70 border border-border-default text-caption">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-buttons bg-bg-card/70 border border-border-default text-caption">
                   <div>
                     <span className="text-fg-secondary text-caption block">Duración</span>
                     <span className="font-mono text-fg-primary font-[510]">
@@ -261,7 +261,7 @@ export const ExecutionsPage: React.FC = () => {
                 </div>
 
                 {activeExecution.errorMessage && (
-                  <div className="mt-3 p-3 rounded-[6px] bg-bg-error/40 border border-fg-error text-caption text-fg-error flex items-start gap-2">
+                  <div className="mt-3 p-3 rounded-buttons bg-bg-error/40 border border-fg-error text-caption text-fg-error flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 shrink-0 text-fg-error mt-0.5" />
                     <div>
                       <strong className="block text-fg-error">Error durante la ejecución:</strong>
@@ -272,12 +272,12 @@ export const ExecutionsPage: React.FC = () => {
               </CardContent>
             </Card>
 
-            {/* Event Timeline */}
+            {/* Línea de eventos */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-body flex items-center gap-2">
                   <Clock className="h-4 w-4 text-fg-brand" />
-                  Línea Temporal de Eventos (Event Timeline)
+                  Línea de eventos
                 </CardTitle>
                 <CardDescription>
                   Pasos secuenciales y transiciones de estado en la ejecución
@@ -300,7 +300,7 @@ export const ExecutionsPage: React.FC = () => {
                         }`}
                       />
 
-                      <div className="p-3 rounded-[6px] bg-bg-card/60 border border-border-default space-y-1 text-caption">
+                      <div className="p-3 rounded-buttons bg-bg-card/60 border border-border-default space-y-1 text-caption">
                         <div className="flex items-center justify-between">
                           <span className="font-[510] text-fg-primary">{step.name}</span>
                           <Badge
@@ -353,7 +353,7 @@ export const ExecutionsPage: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="h-36 overflow-y-auto p-3 rounded-[6px] bg-black/90 border border-border-default font-mono text-caption space-y-1">
+                <div className="h-36 overflow-y-auto p-3 rounded-buttons bg-black/90 border border-border-default font-mono text-caption space-y-1">
                   {activeExecution.logs.map((log) => (
                     <div key={log.id} className="flex items-start gap-2">
                       <span className="text-fg-secondary">{formatDate(log.timestamp)}</span>
@@ -376,7 +376,7 @@ export const ExecutionsPage: React.FC = () => {
             </Card>
           </div>
         ) : (
-          <div className="lg:col-span-7 flex flex-col items-center justify-center p-12 text-center rounded-[12px] border border-dashed border-border-default">
+          <div className="lg:col-span-7 flex flex-col items-center justify-center p-12 text-center rounded-cards border border-dashed border-border-default">
             <Activity className="h-10 w-10 text-fg-muted mb-2" />
             <p className="text-body font-medium text-fg-secondary">Selecciona una ejecución para ver el detalle</p>
           </div>

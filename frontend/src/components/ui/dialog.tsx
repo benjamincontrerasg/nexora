@@ -33,7 +33,7 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/80  transition-opacity animate-in fade-in duration-200"
         onClick={() => onOpenChange(false)}
       />
       {/* Content wrapper */}
@@ -53,7 +53,7 @@ export function DialogContent({
   return (
     <div
       className={cn(
-        'relative rounded-[12px] border border-border-default bg-bg-card p-6 shadow-2xl text-fg-primary max-h-[90vh] overflow-y-auto',
+        'relative rounded-cards border border-border-default bg-bg-card p-6 shadow-md text-fg-primary max-h-[90vh] overflow-y-auto',
         className
       )}
       {...props}
@@ -61,7 +61,7 @@ export function DialogContent({
       {onClose && (
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-[6px] p-1 text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
+          className="absolute right-4 top-4 rounded-buttons p-1 text-fg-secondary hover:bg-bg-surface hover:text-fg-primary transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
           <span className="sr-only">Cerrar</span>

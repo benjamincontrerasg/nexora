@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { ProviderLogo } from '@/components/shared/ProviderLogo';
-import { KeyRound, ShieldAlert, Zap } from 'lucide-react';
+import { KeyRound, ShieldAlert, Zap, CheckCircle2, CircleX } from 'lucide-react';
 import { useConnectProvider, useTestProvider } from './hooks';
 
 interface ProviderModalProps {
@@ -30,7 +30,7 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
   const [apiKey, setApiKey] = useState('');
   const [selectedModel, setSelectedModel] = useState('');
   const [customEndpoint, setCustomEndpoint] = useState('');
-  const [testResult, setTestResult] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
     if (provider) {
@@ -56,9 +56,9 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
     setTestResult(null);
     try {
       const res = await testMutation.mutateAsync(provider.id);
-      setTestResult(`✓ Conexión exitosa. Latencia: ${res.latencyMs}ms`);
+      setTestResult({ success: true, message: `Conexión correcta. Latencia: ${res.latencyMs} ms` });
     } catch (err: any) {
-      setTestResult(`✗ Fallo de prueba: ${err.message || 'Error desconocido'}`);
+      setTestResult({ success: false, message: `Falló la prueba: ${err.message || 'Error desconocido'}` });
     }
   };
 
@@ -98,7 +98,7 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
           </DialogHeader>
 
           {/* Security Notice Box */}
-          <div className="mb-4 rounded-[6px] border border-fg-warning/60 bg-bg-warning/30 p-3 text-caption text-fg-warning flex items-start gap-2.5">
+          <div className="mb-4 rounded-buttons border border-fg-warning/60 bg-bg-warning/30 p-3 text-caption text-fg-warning flex items-start gap-2.5">
             <ShieldAlert className="h-4 w-4 shrink-0 text-fg-warning mt-0.5" />
             <div className="space-y-1">
               <span className="font-[510] block">Manejo de Credenciales Sensibles:</span>
@@ -118,8 +118,8 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
                     API Key / Token Secreto
                   </span>
                   {provider.hasApiKey && (
-                    <span className="text-caption text-fg-success font-mono">
-                      ✓ Credencial configurada
+                    <span className="inline-flex items-center gap-1 text-caption text-fg-success">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Credencial configurada
                     </span>
                   )}
                 </label>
@@ -178,8 +178,9 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({ provider, open, on
                   Probar Conexión en Vivo
                 </Button>
                 {testResult && (
-                  <span className={`text-caption font-medium font-mono ${testResult.startsWith('✓') ? 'text-fg-success' : 'text-fg-error'}`}>
-                    {testResult}
+                  <span className={`inline-flex items-center gap-1 text-caption font-medium ${testResult.success ? 'text-fg-success' : 'text-fg-error'}`}>
+                    {testResult.success ? <CheckCircle2 className="h-3.5 w-3.5" /> : <CircleX className="h-3.5 w-3.5" />}
+                    {testResult.message}
                   </span>
                 )}
               </div>

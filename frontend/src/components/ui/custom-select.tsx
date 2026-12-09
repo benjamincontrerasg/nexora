@@ -78,7 +78,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         disabled={disabled}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={cn(
-          'flex h-9 w-full items-center justify-between rounded-[6px] border bg-bg-surface px-3 py-1.5 text-[13px] text-fg-primary transition-all cursor-pointer',
+          'flex h-9 w-full items-center justify-between rounded-buttons border bg-bg-surface px-3 py-1.5 text-[13px] text-fg-primary transition-all cursor-pointer',
           isOpen
             ? 'border-border-brand ring-1 ring-border-brand/40 shadow-xs bg-bg-surface'
             : 'border-border-default hover:border-border-hover hover:bg-bg-card',
@@ -102,7 +102,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
       {/* Floating Dropdown List */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-60 overflow-y-auto rounded-[8px] border border-border-default bg-bg-card p-1 shadow-xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-60 overflow-y-auto rounded-buttons border border-border-default bg-bg-card p-1 shadow-sm animate-in fade-in zoom-in-95 duration-100">
           {options.map((opt) => {
             const isSelected = opt.value === selectedValue;
             return (
@@ -121,7 +121,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                   <div className="flex flex-col truncate">
                     <span className="truncate">{opt.label}</span>
                     {opt.description && (
-                      <span className="text-[11px] text-fg-muted font-normal truncate">
+                      <span className="text-caption text-fg-muted font-normal truncate">
                         {opt.description}
                       </span>
                     )}
@@ -136,7 +136,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         </div>
       )}
 
-      {error && <p className="mt-1 text-[12px] text-[#eb5757]">{error}</p>}
+      {error && <p className="mt-1 text-[12px] text-fg-error">{error}</p>}
     </div>
   );
 };

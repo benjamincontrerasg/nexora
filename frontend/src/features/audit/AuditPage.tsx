@@ -99,9 +99,9 @@ export const AuditPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-title font-[510] text-fg-primary tracking-tight">Registro de Auditoría Zero-Trust</h1>
+            <h1 className="text-title font-[510] text-fg-primary tracking-tight">Registro de auditoría</h1>
             <Badge variant="outline" className="border-border-brand text-fg-brand font-mono text-caption">
-              SOC 2 / Zero-Trust
+              Acceso y actividad
             </Badge>
           </div>
           <p className="text-caption text-fg-secondary mt-1">
@@ -155,7 +155,7 @@ export const AuditPage: React.FC = () => {
           <CardContent className="p-4">
             <span className="text-caption text-fg-secondary">Integridad del Gate</span>
             <p className="text-title font-[510] text-fg-primary mt-1">100%</p>
-            <span className="text-caption text-fg-success">Zero-Trust Compliance</span>
+            <span className="text-caption text-fg-success">Controles de acceso</span>
           </CardContent>
         </Card>
       </div>
@@ -171,7 +171,7 @@ export const AuditPage: React.FC = () => {
                 placeholder="Buscar por usuario, IP, recurso o acción..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-[6px] border border-border-default bg-bg-surface pl-9 pr-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-[#62666d]"
+                className="w-full rounded-buttons border border-border-default bg-bg-surface pl-9 pr-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-fg-muted"
               />
             </div>
 
@@ -180,7 +180,7 @@ export const AuditPage: React.FC = () => {
               <select
                 value={filterAction}
                 onChange={(e) => setFilterAction(e.target.value)}
-                className="rounded-[6px] border border-border-default bg-bg-surface px-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
+                className="rounded-buttons border border-border-default bg-bg-surface px-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
               >
                 <option value="all">Todas las Acciones</option>
                 <option value="auth.login">auth.login</option>
@@ -193,7 +193,7 @@ export const AuditPage: React.FC = () => {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="rounded-[6px] border border-border-default bg-bg-surface px-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
+                className="rounded-buttons border border-border-default bg-bg-surface px-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
               >
                 <option value="all">Todos los Estados</option>
                 <option value="success">Exitoso</option>
@@ -246,7 +246,7 @@ export const AuditPage: React.FC = () => {
                       <td className="py-2.5">
                         <Badge
                           variant="outline"
-                          className={`font-mono text-[11px] ${
+                          className={`font-mono text-caption ${
                             log.action.includes('security_gate')
                               ? 'border-fg-brand/40 text-fg-brand'
                               : 'border-border-default text-fg-primary'
@@ -262,21 +262,21 @@ export const AuditPage: React.FC = () => {
                           <span>{log.userEmail || 'Anónimo'}</span>
                         </div>
                         {log.ip && (
-                          <div className="flex items-center gap-1.5 text-[11px] text-[#62666d] font-mono">
+                          <div className="flex items-center gap-1.5 text-caption text-fg-muted font-mono">
                             <Globe className="h-2.5 w-2.5" />
                             <span>{log.ip}</span>
                           </div>
                         )}
                       </td>
                       <td className="py-2.5">
-                        <Badge variant={log.status === 'success' ? 'success' : 'destructive'} className="capitalize text-[11px]">
+                        <Badge variant={log.status === 'success' ? 'success' : 'destructive'} className="capitalize text-caption">
                           {log.status === 'success' ? 'Autorizado' : 'Bloqueado'}
                         </Badge>
                       </td>
                       <td className="py-2.5 text-right pr-2">
                         <button
                           onClick={() => setSelectedLog(log)}
-                          className="px-2 py-1 rounded border border-border-default hover:bg-bg-surface text-[11px] font-medium text-fg-primary cursor-pointer"
+                          className="px-2 py-1 rounded border border-border-default hover:bg-bg-surface text-caption font-medium text-fg-primary cursor-pointer"
                         >
                           Ver Payload
                         </button>
@@ -293,18 +293,18 @@ export const AuditPage: React.FC = () => {
       {/* Modal: JSON Payload Inspector */}
       {selectedLog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80  animate-in fade-in duration-150"
           onClick={() => setSelectedLog(null)}
         >
           <div
-            className="w-full max-w-xl rounded-[12px] border border-border-default bg-bg-card p-6 shadow-2xl"
+            className="w-full max-w-xl rounded-cards border border-border-default bg-bg-card p-6 shadow-md"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-border-default">
               <div>
                 <h3 className="text-subtitle font-[510] text-fg-primary flex items-center gap-2">
                   <Shield className="h-4 w-4 text-fg-brand" />
-                  Inspección de Evento Zero-Trust
+                  Detalle del evento
                 </h3>
                 <p className="text-caption font-mono text-fg-secondary mt-0.5">{selectedLog.id}</p>
               </div>
@@ -315,19 +315,19 @@ export const AuditPage: React.FC = () => {
 
             <div className="mt-4 space-y-3">
               <div className="grid grid-cols-2 gap-3 text-caption">
-                <div className="p-2.5 rounded-[6px] bg-bg-surface border border-border-default">
+                <div className="p-2.5 rounded-buttons bg-bg-surface border border-border-default">
                   <span className="text-fg-secondary block">Acción</span>
                   <span className="font-[510] text-fg-primary font-mono">{selectedLog.action}</span>
                 </div>
-                <div className="p-2.5 rounded-[6px] bg-bg-surface border border-border-default">
+                <div className="p-2.5 rounded-buttons bg-bg-surface border border-border-default">
                   <span className="text-fg-secondary block">Estado</span>
-                  <span className="font-[510] text-fg-primary font-mono uppercase">{selectedLog.status}</span>
+                  <span className="font-[510] text-fg-primary font-mono">{selectedLog.status}</span>
                 </div>
               </div>
 
               <div>
                 <span className="text-caption font-medium text-fg-secondary block mb-1.5">Metadatos del Payload:</span>
-                <pre className="p-3.5 rounded-[12px] bg-bg-surface border border-border-default text-[12px] font-mono text-[#d0d6e0] leading-relaxed overflow-x-auto max-h-60">
+                <pre className="p-3.5 rounded-cards bg-bg-surface border border-border-default text-[12px] font-mono text-fg-secondary leading-relaxed overflow-x-auto max-h-60">
                   {JSON.stringify(selectedLog.details || {}, null, 2)}
                 </pre>
               </div>

@@ -34,9 +34,9 @@ export const ProvidersPage: React.FC = () => {
     setTestNotice(null);
     try {
       const res = await testMutation.mutateAsync(provider.id);
-      setTestNotice({ id: provider.id, text: `✓ OK (${res.latencyMs}ms)` });
+      setTestNotice({ id: provider.id, text: `Conexión correcta · ${res.latencyMs} ms` });
     } catch {
-      setTestNotice({ id: provider.id, text: '✗ Error', isError: true });
+      setTestNotice({ id: provider.id, text: 'No se pudo conectar', isError: true });
     } finally {
       setTestingId(null);
     }
@@ -71,7 +71,7 @@ export const ProvidersPage: React.FC = () => {
 
       {/* Loading State */}
       {isLoading && (
-        <div className="flex flex-col items-center justify-center p-12 rounded-[12px] border border-border-default bg-bg-card/40 space-y-3">
+        <div className="flex flex-col items-center justify-center p-12 rounded-cards border border-border-default bg-bg-card/40 space-y-3">
           <Loader2 className="h-8 w-8 animate-spin text-fg-brand" />
           <p className="text-body text-fg-secondary font-medium">Cargando proveedores...</p>
         </div>
@@ -79,7 +79,7 @@ export const ProvidersPage: React.FC = () => {
 
       {/* Error State */}
       {isError && (
-        <div className="flex flex-col items-center justify-center p-8 rounded-[12px] border border-fg-error/30 bg-bg-card/60 text-center space-y-4">
+        <div className="flex flex-col items-center justify-center p-8 rounded-cards border border-fg-error/30 bg-bg-card/60 text-center space-y-4">
           <div className="p-3 rounded-full bg-fg-error/10 text-fg-error">
             <AlertTriangle className="h-8 w-8" />
           </div>
@@ -103,7 +103,7 @@ export const ProvidersPage: React.FC = () => {
 
       {/* Empty State */}
       {!isLoading && !isError && providers.length === 0 && (
-        <div className="flex flex-col items-center justify-center p-12 rounded-[12px] border border-border-default bg-bg-card/40 text-center space-y-2">
+        <div className="flex flex-col items-center justify-center p-12 rounded-cards border border-border-default bg-bg-card/40 text-center space-y-2">
           <p className="text-subtitle font-medium text-fg-primary">No hay proveedores registrados</p>
           <p className="text-caption text-fg-secondary">Ejecuta el seed del backend para inicializar los proveedores.</p>
         </div>
@@ -123,7 +123,7 @@ export const ProvidersPage: React.FC = () => {
                 <div>
                   <CardHeader className="flex flex-row items-start justify-between pb-3">
                     <div className="flex items-center space-x-3.5">
-                      <ProviderLogo providerId={provider.id} size="xl" className="shadow-lg ring-1 ring-slate-800" />
+                      <ProviderLogo providerId={provider.id} size="xl" className="shadow-sm ring-1 ring-slate-800" />
                       <div>
                         <div className="flex items-center gap-2">
                           <CardTitle className="text-subtitle font-[510]">{provider.name}</CardTitle>
@@ -161,7 +161,7 @@ export const ProvidersPage: React.FC = () => {
                     </p>
 
                     {/* Models list inside provider */}
-                    <div className="space-y-2 rounded-[6px] bg-bg-card/60 p-3 border border-border-default/80">
+                    <div className="space-y-2 rounded-buttons bg-bg-card/60 p-3 border border-border-default/80">
                       <div className="flex items-center justify-between text-caption font-medium text-fg-secondary">
                         <span className="flex items-center gap-1.5">
                           <Layers className="h-3.5 w-3.5 text-fg-brand" />

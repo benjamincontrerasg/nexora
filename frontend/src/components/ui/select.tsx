@@ -12,7 +12,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       <div className="relative w-full">
         <select
           className={cn(
-            'flex h-8 w-full appearance-none rounded-[6px] border border-border-default bg-bg-surface px-3 py-1 pr-8 text-[13px] text-fg-primary transition-colors focus-visible:outline-none focus-visible:border-border-brand focus-visible:ring-1 focus-visible:ring-border-brand disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer',
+            'flex h-8 w-full appearance-none rounded-buttons border border-border-default bg-bg-surface px-3 py-1 pr-8 text-[13px] text-fg-primary transition-colors focus-visible:outline-none focus-visible:border-border-brand focus-visible:ring-1 focus-visible:ring-border-brand disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer',
             error && 'border-fg-error',
             className
           )}

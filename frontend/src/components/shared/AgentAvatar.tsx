@@ -12,14 +12,6 @@ interface AgentAvatarProps {
   status?: 'active' | 'idle' | 'running' | 'paused' | 'error';
 }
 
-const roleColors: Record<string, { bg: string; border: string; text: string }> = {
-  Architect: { bg: 'from-emerald-950/80 to-slate-900', border: 'border-fg-success/60', text: 'text-fg-success' },
-  Developer: { bg: 'from-violet-950/80 to-slate-900', border: 'border-border-brand/60', text: 'text-fg-brand' },
-  Reviewer: { bg: 'from-amber-950/80 to-slate-900', border: 'border-fg-warning/60', text: 'text-fg-warning' },
-  Research: { bg: 'from-sky-950/80 to-slate-900', border: 'border-sky-700/60', text: 'text-sky-300' },
-  Coordinator: { bg: 'from-fuchsia-950/80 to-slate-900', border: 'border-fuchsia-700/60', text: 'text-fuchsia-300' },
-};
-
 const avatarSizes = {
   xs: 'h-6 w-6 text-caption',
   sm: 'h-8 w-8 text-caption',
@@ -45,12 +37,6 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
   className = '',
   status,
 }) => {
-  const theme = roleColors[role] || {
-    bg: 'from-slate-800 to-slate-900',
-    border: 'border-border-hover',
-    text: 'text-fg-primary',
-  };
-
   const resolvedProviderId =
     providerId ||
     (agentName.toLowerCase().includes('architect')
@@ -81,11 +67,14 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
         <img
           src={avatarUrl}
           alt={agentName}
-          className={`${avatarSizes[size]} rounded-[12px] object-cover border ${theme.border} shadow-md`}
+          title={role ? `${agentName} · ${role}` : agentName}
+          className={`${avatarSizes[size]} rounded-cards object-cover border border-border-default`}
         />
       ) : (
         <div
-          className={`${avatarSizes[size]} rounded-[12px] bg-gradient-to-br ${theme.bg} border ${theme.border} ${theme.text} font-[510] flex items-center justify-center shadow-md relative overflow-hidden`}
+          aria-label={role ? `${agentName} · ${role}` : agentName}
+          title={role ? `${agentName} · ${role}` : agentName}
+          className={`${avatarSizes[size]} rounded-cards bg-bg-surface border border-border-default text-fg-primary font-[510] flex items-center justify-center relative overflow-hidden`}
         >
           {initials || <Bot className="h-4 w-4" />}
         </div>
@@ -94,7 +83,7 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
       {/* Floating Provider Logo Badge (Claude, OpenAI, Gemini, Ollama) */}
       {resolvedProviderId && (
         <div
-          className={`absolute ${providerBadgeSizes[size]} rounded-full bg-bg-card p-0.5 shadow-lg ring-1 ring-slate-800 flex items-center justify-center z-10`}
+          className={`absolute ${providerBadgeSizes[size]} rounded-full bg-bg-card p-0.5 shadow-sm ring-1 ring-border-default flex items-center justify-center z-10`}
           title={`Proveedor: ${resolvedProviderId}`}
         >
           <ProviderLogo providerId={resolvedProviderId} size="xs" rounded="full" showBackground={false} />
@@ -103,10 +92,10 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
 
       {/* Status Dot */}
       {status === 'running' && (
-        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-fg-warning ring-2 ring-slate-950 animate-ping" />
+        <span role="status" aria-label="En ejecución" className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-fg-warning ring-2 ring-bg-base" />
       )}
       {status === 'active' && (
-        <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-fg-success ring-2 ring-slate-950" />
+        <span role="status" aria-label="Activo" className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-fg-success ring-2 ring-bg-base" />
       )}
     </div>
   );

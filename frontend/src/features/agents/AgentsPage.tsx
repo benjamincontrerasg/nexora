@@ -85,7 +85,7 @@ export const AgentsPage: React.FC = () => {
           </p>
         </div>
 
-        <Button variant="default" size="sm" onClick={handleCreate} className="shadow-md shadow-violet-600/20">
+        <Button variant="default" size="sm" onClick={handleCreate}>
           <Plus className="mr-1.5 h-4 w-4" />
           Crear Agente
         </Button>
@@ -109,9 +109,9 @@ export const AgentsPage: React.FC = () => {
             <button
               key={role}
               onClick={() => setRoleFilter(role)}
-              className={`px-2.5 py-1 rounded-[6px] text-caption font-medium transition-colors cursor-pointer ${roleFilter === role
+              className={`px-2.5 py-1 rounded-buttons text-caption font-medium transition-colors cursor-pointer ${roleFilter === role
                   ? 'bg-bg-brand text-fg-primary shadow-sm'
-                  : 'bg-bg-card/80 text-fg-secondary hover:bg-bg-surface hover:text-[#d0d6e0] border border-border-default'
+                  : 'bg-bg-card/80 text-fg-secondary hover:bg-bg-surface hover:text-fg-secondary border border-border-default'
                 }`}
             >
               {role === 'ALL' ? 'Todos' : role}
@@ -144,7 +144,7 @@ export const AgentsPage: React.FC = () => {
                         status={isActive ? 'active' : 'paused'}
                       />
                       <div>
-                        <CardTitle className="text-subtitle font-[510] group-hover:text-[#d0d6e0] transition-colors">
+                        <CardTitle className="text-subtitle font-[510] group-hover:text-fg-secondary transition-colors">
                           {agent.name}
                         </CardTitle>
                         <div className="flex items-center gap-2 mt-0.5">
@@ -174,7 +174,7 @@ export const AgentsPage: React.FC = () => {
                   </p>
 
                   {/* Attributes Badges */}
-                  <div className="grid grid-cols-2 gap-2 p-2.5 rounded-[6px] bg-bg-card/60 border border-border-default/80 text-caption">
+                  <div className="grid grid-cols-2 gap-2 p-2.5 rounded-buttons bg-bg-card/60 border border-border-default/80 text-caption">
                     <div>
                       <span className="text-fg-secondary block text-caption">Modelo</span>
                       <span className="font-mono text-fg-primary truncate block">{agent.modelId}</span>
@@ -200,7 +200,7 @@ export const AgentsPage: React.FC = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-caption text-fg-secondary hover:text-[#ffffff]"
+                    className="h-8 px-2 text-caption text-fg-secondary hover:text-fg-primary"
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleStatusMutation.mutate({ id: agent.id, currentStatus: agent.status });
@@ -220,7 +220,7 @@ export const AgentsPage: React.FC = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-caption text-fg-secondary hover:text-[#ffffff]"
+                    className="h-8 px-2 text-caption text-fg-secondary hover:text-fg-primary"
                     onClick={(e) => handleEdit(agent, e)}
                   >
                     <Settings className="mr-1 h-3 w-3" /> Editar
@@ -243,7 +243,7 @@ export const AgentsPage: React.FC = () => {
       </div>
 
       {filteredAgents.length === 0 && (
-        <div className="p-12 text-center rounded-[12px] border border-dashed border-border-default">
+        <div className="p-12 text-center rounded-cards border border-dashed border-border-default">
           <Bot className="h-10 w-10 text-fg-muted mx-auto mb-3" />
           <p className="text-body font-medium text-fg-secondary">No se encontraron agentes con ese filtro</p>
           <Button variant="outline" size="sm" onClick={() => { setSearchQuery(''); setRoleFilter('ALL'); }} className="mt-3 text-caption">

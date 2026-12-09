@@ -12,7 +12,7 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto flex items-start gap-3 p-3.5 rounded-[12px] border bg-bg-card/95 shadow-2xl backdrop-blur-md text-caption animate-in slide-in-from-bottom-2 duration-150 border-border-default"
+          className="pointer-events-auto flex items-start gap-3 p-3.5 rounded-cards border bg-bg-card/95 shadow-md  text-caption animate-in slide-in-from-bottom-2 duration-150 border-border-default"
         >
           {t.type === 'success' && <CheckCircle2 className="h-4 w-4 text-fg-success shrink-0 mt-0.5" />}
           {t.type === 'error' && <AlertCircle className="h-4 w-4 text-fg-error shrink-0 mt-0.5" />}
@@ -26,7 +26,7 @@ export const ToastContainer: React.FC = () => {
 
           <button
             onClick={() => removeToast(t.id)}
-            className="text-fg-secondary hover:text-[#ffffff] p-0.5 rounded cursor-pointer"
+            className="text-fg-secondary hover:text-fg-primary p-0.5 rounded cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>

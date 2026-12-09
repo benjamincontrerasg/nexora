@@ -38,7 +38,7 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
   };
 
   return (
-    <div className="absolute right-4 top-20 bottom-4 z-20 w-80 sm:w-96 rounded-[12px] border border-border-default bg-bg-card/95 p-5 shadow-2xl backdrop-blur-md flex flex-col justify-between animate-in slide-in-from-right duration-200">
+    <div className="absolute right-2 top-20 bottom-2 z-20 w-[calc(100%-1rem)] max-w-96 rounded-cards border border-border-default bg-bg-card p-4 shadow-md flex flex-col justify-between animate-in slide-in-from-right duration-200 sm:right-4 sm:bottom-4 sm:w-96 sm:p-5">
       <div className="space-y-4 overflow-y-auto pr-1">
         <div className="flex items-center justify-between pb-3 border-b border-border-default">
           <div className="flex items-center gap-2">
@@ -50,7 +50,8 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff]"
+            aria-label="Cerrar configuración del nodo"
+            className="p-1 rounded-md text-fg-secondary hover:bg-bg-surface hover:text-fg-primary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -133,10 +134,10 @@ export const NodeConfigDrawer: React.FC<NodeConfigDrawerProps> = ({
         )}
 
         {nodeType === 'human_approval' && (
-          <div className="p-3 rounded-[6px] bg-bg-warning/40 border border-fg-warning text-caption text-fg-warning space-y-1">
+          <div className="p-3 rounded-buttons bg-bg-warning/40 border border-fg-warning text-caption text-fg-warning space-y-1">
             <div className="flex items-center gap-1.5 font-[510] text-fg-warning">
               <ShieldAlert className="h-4 w-4" />
-              Punto de Control Zero-Trust
+              Aprobación humana
             </div>
             <p className="text-caption text-fg-warning/80">
               La ejecución de este pipeline se pausará automáticamente al llegar a este nodo hasta que un operador humano otorgue autorización explícita.

@@ -91,7 +91,7 @@ export const MCPPage: React.FC = () => {
           variant="default"
           size="sm"
           onClick={() => setRegisterModalOpen(true)}
-          className="shadow-md shadow-violet-600/20"
+          className=""
         >
           <Plus className="mr-1.5 h-4 w-4" />
           Registrar Servidor MCP
@@ -149,7 +149,7 @@ export const MCPPage: React.FC = () => {
                     setPlaygroundToolName('');
                     setPlaygroundResult(null);
                   }}
-                  className="w-full rounded-[6px] border border-border-default bg-bg-surface px-3 py-2 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
+                  className="w-full rounded-buttons border border-border-default bg-bg-surface px-3 py-2 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
                 >
                   <option value="">Seleccionar servidor...</option>
                   {servers.filter((s) => s.isActivated).map((s) => (
@@ -178,12 +178,12 @@ export const MCPPage: React.FC = () => {
                         setPlaygroundInput('{}');
                       }
                     }}
-                    className="w-full rounded-[6px] border border-border-default bg-bg-surface px-3 py-2 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
+                    className="w-full rounded-buttons border border-border-default bg-bg-surface px-3 py-2 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
                   >
                     <option value="">Seleccionar herramienta...</option>
                     {servers.find((s) => s.id === playgroundServerId)?.tools.map((t) => (
                       <option key={t.id} value={t.name}>
-                        {t.name} {t.isWriteOperation ? '⚠️ Escritura' : '🔒 Lectura'}
+                        {t.name} · {t.isWriteOperation ? 'Escritura' : 'Lectura'}
                       </option>
                     ))}
                   </select>
@@ -194,20 +194,20 @@ export const MCPPage: React.FC = () => {
                 const srv = servers.find((s) => s.id === playgroundServerId);
                 const tool = srv?.tools.find((t) => t.name === playgroundToolName);
                 return tool ? (
-                  <div className="p-3 rounded-[6px] bg-bg-card/60 border border-border-default">
+                  <div className="p-3 rounded-buttons bg-bg-card/60 border border-border-default">
                     <p className="text-caption text-fg-secondary mb-1">{tool.description}</p>
                     <div className="flex items-center gap-2">
                       {tool.isWriteOperation ? (
-                        <Badge variant="warning" className="text-[10px] gap-1">
+                        <Badge variant="warning" className="text-caption gap-1">
                           <ShieldAlert className="h-3 w-3" /> Operación de Escritura
                         </Badge>
                       ) : (
-                        <Badge variant="info" className="text-[10px] gap-1">
+                        <Badge variant="info" className="text-caption gap-1">
                           <ShieldCheck className="h-3 w-3" /> Solo Lectura
                         </Badge>
                       )}
                       {tool.requiresApproval && (
-                        <Badge variant="secondary" className="text-[10px]">Requiere Aprobación</Badge>
+                        <Badge variant="secondary" className="text-caption">Requiere Aprobación</Badge>
                       )}
                     </div>
                   </div>
@@ -222,7 +222,7 @@ export const MCPPage: React.FC = () => {
                   value={playgroundInput}
                   onChange={(e) => setPlaygroundInput(e.target.value)}
                   rows={8}
-                  className="w-full rounded-[6px] border border-border-default bg-black/60 p-3 text-caption font-mono text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-[#62666d]"
+                  className="w-full rounded-buttons border border-border-default bg-black/60 p-3 text-caption font-mono text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-fg-muted"
                   placeholder='{"key": "value"}'
                 />
               </div>
@@ -279,21 +279,21 @@ export const MCPPage: React.FC = () => {
                       <Clock className="h-3 w-3" /> {playgroundResult.executionTimeMs}ms
                     </span>
                     {playgroundResult.requiresApproval && (
-                      <Badge variant="warning" className="text-[10px]">Requiere Aprobación</Badge>
+                      <Badge variant="warning" className="text-caption">Requiere Aprobación</Badge>
                     )}
                   </div>
-                  <pre className="p-4 rounded-[6px] bg-black/60 border border-border-default text-caption font-mono text-fg-primary leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-[400px] overflow-y-auto">
+                  <pre className="p-4 rounded-buttons bg-black/60 border border-border-default text-caption font-mono text-fg-primary leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-[400px] overflow-y-auto">
                     {JSON.stringify(playgroundResult.output, null, 2)}
                   </pre>
                 </div>
               ) : executeMutation.isError ? (
-                <div className="text-center py-8 border border-dashed border-fg-error/30 rounded-[12px]">
+                <div className="text-center py-8 border border-dashed border-fg-error/30 rounded-cards">
                   <XCircle className="h-8 w-8 text-fg-error mx-auto mb-2" />
                   <p className="text-caption text-fg-error">Error en la ejecución</p>
                   <p className="text-caption text-fg-secondary mt-1">{(executeMutation.error as Error)?.message}</p>
                 </div>
               ) : (
-                <div className="text-center py-12 border border-dashed border-border-default rounded-[12px]">
+                <div className="text-center py-12 border border-dashed border-border-default rounded-cards">
                   <Zap className="h-8 w-8 text-fg-secondary mx-auto mb-2 opacity-50" />
                   <p className="text-body font-medium text-fg-secondary">Sin resultado aún</p>
                   <p className="text-caption text-fg-secondary mt-1">Selecciona una herramienta y ejecuta para ver la salida aquí.</p>
@@ -308,7 +308,7 @@ export const MCPPage: React.FC = () => {
       {activeTab === 'details' && <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Servers List (4 columns) */}
         <div className="lg:col-span-4 space-y-3">
-          <div className="flex items-center justify-between text-caption font-[510] text-fg-secondary uppercase tracking-wider px-1">
+          <div className="flex items-center justify-between text-caption font-[510] text-fg-secondary tracking-wider px-1">
             <span>Servidores Registrados</span>
             <span>Activo</span>
           </div>
@@ -323,16 +323,16 @@ export const MCPPage: React.FC = () => {
                 <div
                   key={server.id}
                   onClick={() => setSelectedServerId(server.id)}
-                  className={`p-3.5 rounded-[12px] border text-left transition-all cursor-pointer ${
+                  className={`p-3.5 rounded-cards border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-border-brand/80 bg-bg-card/90 shadow-md shadow-violet-950/30'
+                      ? 'border-border-brand/80 bg-bg-card'
                       : 'border-border-default/80 bg-bg-card/40 hover:bg-bg-card/70 hover:border-border-default'
                   }`}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center space-x-2.5">
                       <div
-                        className={`p-2 rounded-[6px] border ${
+                        className={`p-2 rounded-buttons border ${
                           server.transport === 'stdio'
                             ? 'bg-bg-brand-subtle/40 border-border-brand/50 text-fg-brand'
                             : 'bg-bg-success/40 border-fg-success/50 text-fg-success'
@@ -400,7 +400,7 @@ export const MCPPage: React.FC = () => {
               <CardHeader className="pb-3">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-bg-brand-subtle/50 border border-border-brand/50 text-fg-brand">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-cards bg-bg-brand-subtle/50 border border-border-brand/50 text-fg-brand">
                       <Server className="h-5 w-5" />
                     </div>
                     <div>
@@ -455,7 +455,7 @@ export const MCPPage: React.FC = () => {
               </CardHeader>
 
               <CardContent className="space-y-3 pt-0">
-                <div className="p-3 rounded-[6px] bg-bg-card/70 border border-border-default text-caption font-mono text-fg-secondary space-y-1.5">
+                <div className="p-3 rounded-buttons bg-bg-card/70 border border-border-default text-caption font-mono text-fg-secondary space-y-1.5">
                   <div className="flex items-center justify-between text-caption text-fg-secondary font-sans mb-1">
                     <span>Comando / Endpoint</span>
                     <Badge variant="outline">{activeServer.transport}</Badge>
@@ -497,7 +497,7 @@ export const MCPPage: React.FC = () => {
                 {activeServer.tools.map((tool) => (
                   <div
                     key={tool.id}
-                    className="p-3.5 rounded-[12px] border border-border-default/80 bg-bg-card/60 space-y-2.5"
+                    className="p-3.5 rounded-cards border border-border-default/80 bg-bg-card/60 space-y-2.5"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -528,8 +528,8 @@ export const MCPPage: React.FC = () => {
 
                     {/* Input Schema Parameters */}
                     {tool.inputSchema.properties && (
-                      <div className="rounded-[6px] bg-bg-card/60 p-2 border border-border-default/70 text-caption">
-                        <span className="text-caption font-[510] text-fg-secondary uppercase tracking-wider block mb-1">
+                      <div className="rounded-buttons bg-bg-card/60 p-2 border border-border-default/70 text-caption">
+                        <span className="text-caption font-[510] text-fg-secondary tracking-wider block mb-1">
                           Parámetros del Input Schema
                         </span>
                         <div className="space-y-1">
@@ -559,7 +559,7 @@ export const MCPPage: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="h-36 overflow-y-auto p-3 rounded-[6px] bg-black/80 border border-border-default font-mono text-caption space-y-1">
+                <div className="h-36 overflow-y-auto p-3 rounded-buttons bg-black/80 border border-border-default font-mono text-caption space-y-1">
                   {activeServer.logs.map((log) => (
                     <div key={log.id} className="flex items-start gap-2">
                       <span className="text-fg-secondary shrink-0">{formatDate(log.timestamp)}</span>
@@ -582,7 +582,7 @@ export const MCPPage: React.FC = () => {
             </Card>
           </div>
         ) : (
-          <div className="lg:col-span-8 flex flex-col items-center justify-center p-12 text-center rounded-[12px] border border-dashed border-border-default">
+          <div className="lg:col-span-8 flex flex-col items-center justify-center p-12 text-center rounded-cards border border-dashed border-border-default">
             <Server className="h-10 w-10 text-fg-muted mb-2" />
             <p className="text-body font-medium text-fg-secondary">No hay servidor MCP seleccionado</p>
           </div>

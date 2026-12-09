@@ -57,7 +57,7 @@ export const AgentDetailPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center">
-        <Bot className="h-10 w-10 text-fg-brand animate-pulse mb-3" />
+        <Bot className="h-10 w-10 text-fg-muted mb-3" />
         <p className="text-body text-fg-secondary">Cargando detalles del agente...</p>
       </div>
     );
@@ -317,8 +317,8 @@ export const AgentDetailPage: React.FC = () => {
           }`}
         >
           <Database className="h-4 w-4" />
-          <span>Memoria Semántica & RAG</span>
-          <Badge variant="secondary" className="text-[10px] py-0 px-1.5 ml-1">
+          <span>Memoria semántica</span>
+          <Badge variant="secondary" className="text-caption py-0 px-1.5 ml-1">
             {memories.length}
           </Badge>
         </button>
@@ -333,7 +333,7 @@ export const AgentDetailPage: React.FC = () => {
         >
           <Clock className="h-4 w-4" />
           <span>Historial de Tareas</span>
-          <Badge variant="secondary" className="text-[10px] py-0 px-1.5 ml-1">
+          <Badge variant="secondary" className="text-caption py-0 px-1.5 ml-1">
             {agentExecutions.length}
           </Badge>
         </button>
@@ -347,27 +347,27 @@ export const AgentDetailPage: React.FC = () => {
             <CardHeader>
               <CardTitle className="text-subtitle flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-fg-brand" />
-                System Prompt & Instrucciones de Rol
+                Instrucciones del agente
               </CardTitle>
               <CardDescription>
                 Directrices de contexto aplicadas en cada iteración del modelo
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <pre className="p-4 rounded-[6px] bg-bg-card border border-border-default text-caption font-mono text-fg-secondary leading-relaxed whitespace-pre-wrap overflow-x-auto">
+              <pre className="p-4 rounded-buttons bg-bg-card border border-border-default text-caption font-mono text-fg-secondary leading-relaxed whitespace-pre-wrap overflow-x-auto">
                 {agent.systemPrompt}
               </pre>
 
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-caption">
-                <div className="p-2.5 rounded-[6px] bg-bg-card/60 border border-border-default">
+                <div className="p-2.5 rounded-buttons bg-bg-card/60 border border-border-default">
                   <span className="text-fg-secondary text-caption block">Temperatura</span>
                   <span className="font-[510] text-fg-primary font-mono">{agent.temperature}</span>
                 </div>
-                <div className="p-2.5 rounded-[6px] bg-bg-card/60 border border-border-default">
+                <div className="p-2.5 rounded-buttons bg-bg-card/60 border border-border-default">
                   <span className="text-fg-secondary text-caption block">Límite de Iteraciones</span>
                   <span className="font-[510] text-fg-primary font-mono">{agent.maxIterations} pasos</span>
                 </div>
-                <div className="p-2.5 rounded-[6px] bg-bg-card/60 border border-border-default flex items-center justify-between">
+                <div className="p-2.5 rounded-buttons bg-bg-card/60 border border-border-default flex items-center justify-between">
                   <div>
                     <span className="text-fg-secondary text-caption block">Proveedor</span>
                     <span className="font-[510] text-fg-primary font-mono capitalize">{agent.providerId}</span>
@@ -393,7 +393,7 @@ export const AgentDetailPage: React.FC = () => {
                   assignedTools.map((tool) => (
                     <div
                       key={tool.id}
-                      className="p-2 rounded-[6px] bg-bg-card/60 border border-border-default text-caption flex items-center justify-between"
+                      className="p-2 rounded-buttons bg-bg-card/60 border border-border-default text-caption flex items-center justify-between"
                     >
                       <div>
                         <p className="font-medium text-fg-primary">{tool.name}</p>
@@ -446,11 +446,11 @@ export const AgentDetailPage: React.FC = () => {
                   <h3 className="text-subtitle font-[510] text-fg-primary">Memoria Semántica & Contexto Vectorial</h3>
                 </div>
                 <p className="text-caption text-fg-secondary mt-1">
-                  Embeddings de 1536 dimensiones recuperados mediante ranking de similitud coseno (RAG en tiempo real).
+                  Recuerdos asociados a este agente.
                 </p>
               </div>
               <Badge variant="outline" className="font-mono text-caption text-fg-brand border-border-brand/60">
-                pgvector 1536-dim
+                Memoria
               </Badge>
             </CardContent>
           </Card>
@@ -490,7 +490,7 @@ export const AgentDetailPage: React.FC = () => {
                     <select
                       value={newMemoryCategory}
                       onChange={(e) => setNewMemoryCategory(e.target.value)}
-                      className="w-full rounded-[6px] border border-border-default bg-bg-surface px-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
+                      className="w-full rounded-buttons border border-border-default bg-bg-surface px-3 py-1.5 text-caption text-fg-primary focus:border-border-brand focus:outline-none"
                     >
                       <option value="general">General</option>
                       <option value="architecture">Arquitectura & DB</option>
@@ -508,7 +508,7 @@ export const AgentDetailPage: React.FC = () => {
                       onChange={(e) => setNewMemoryContent(e.target.value)}
                       rows={4}
                       placeholder="Ej: Toda consulta a producción debe pasar por el Security Gate humano..."
-                      className="w-full rounded-[6px] border border-border-default bg-bg-surface p-3 text-caption text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-[#62666d]"
+                      className="w-full rounded-buttons border border-border-default bg-bg-surface p-3 text-caption text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-fg-muted"
                     />
                   </div>
 
@@ -545,7 +545,7 @@ export const AgentDetailPage: React.FC = () => {
                       placeholder="Filtrar o buscar recuerdos..."
                       value={searchMemoryQuery}
                       onChange={(e) => setSearchMemoryQuery(e.target.value)}
-                      className="w-full rounded-[6px] border border-border-default bg-bg-surface pl-8 pr-3 py-1 text-caption text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-[#62666d]"
+                      className="w-full rounded-buttons border border-border-default bg-bg-surface pl-8 pr-3 py-1 text-caption text-fg-primary focus:border-border-brand focus:outline-none placeholder:text-fg-muted"
                     />
                   </div>
                 </div>
@@ -554,7 +554,7 @@ export const AgentDetailPage: React.FC = () => {
                 {memoriesLoading ? (
                   <p className="text-caption text-fg-secondary py-6 text-center">Cargando memoria semántica...</p>
                 ) : memories.length === 0 ? (
-                  <div className="text-center py-8 border border-dashed border-border-default rounded-[12px]">
+                  <div className="text-center py-8 border border-dashed border-border-default rounded-cards">
                     <Database className="h-8 w-8 text-fg-secondary mx-auto mb-2 opacity-50" />
                     <p className="text-caption text-fg-secondary">Este agente no tiene recuerdos en su memoria vectorial.</p>
                   </div>
@@ -570,16 +570,16 @@ export const AgentDetailPage: React.FC = () => {
                       .map((mem) => (
                         <div
                           key={mem.id}
-                          className="p-3.5 rounded-[12px] border border-border-default bg-bg-card/80 hover:border-border-default transition-colors flex items-start justify-between gap-3"
+                          className="p-3.5 rounded-cards border border-border-default bg-bg-card/80 hover:border-border-default transition-colors flex items-start justify-between gap-3"
                         >
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1.5">
-                              <Badge variant="outline" className="text-[10px] font-mono capitalize">
+                              <Badge variant="outline" className="text-caption font-mono capitalize">
                                 {mem.metadata?.category || 'General'}
                               </Badge>
-                              <span className="text-[11px] text-fg-secondary font-mono">{formatDate(mem.createdAt)}</span>
+                              <span className="text-caption text-fg-secondary font-mono">{formatDate(mem.createdAt)}</span>
                               {mem.similarity !== undefined && (
-                                <Badge variant="success" className="text-[10px]">
+                                <Badge variant="success" className="text-caption">
                                   Similitud: {(mem.similarity * 100).toFixed(1)}%
                                 </Badge>
                               )}
@@ -589,7 +589,7 @@ export const AgentDetailPage: React.FC = () => {
                           <button
                             onClick={() => deleteMemoryMutation.mutate(mem.id)}
                             disabled={deleteMemoryMutation.isPending}
-                            className="p-1.5 rounded-[6px] text-fg-secondary hover:text-fg-error hover:bg-bg-error-subtle transition-colors cursor-pointer"
+                            className="p-1.5 rounded-buttons text-fg-secondary hover:text-fg-error hover:bg-bg-error-subtle transition-colors cursor-pointer"
                             title="Eliminar Recuerdo"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -623,7 +623,7 @@ export const AgentDetailPage: React.FC = () => {
                   <thead className="border-b border-border-default text-fg-secondary font-medium">
                     <tr>
                       <th className="pb-3 pl-2">ID Ejecución</th>
-                      <th className="pb-3">Workflow</th>
+                      <th className="pb-3">Flujo</th>
                       <th className="pb-3">Estado</th>
                       <th className="pb-3">Tokens</th>
                       <th className="pb-3">Fecha</th>

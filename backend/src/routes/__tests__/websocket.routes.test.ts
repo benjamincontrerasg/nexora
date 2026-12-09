@@ -84,6 +84,37 @@ describe('WebSocket authentication', () => {
     socket.close();
   });
 
+  it('rejects viewers from organization-wide event streams', async () => {
+    const viewerId = `ws-viewer-${crypto.randomUUID()}`;
+    db.insert(schema.users).values({
+      id: viewerId,
+      email: `${viewerId}@example.test`,
+      name: 'WebSocket viewer test',
+      role: 'viewer',
+      organizationId: 'org-default',
+      passwordHash: 'test-only',
+      createdAt: new Date().toISOString(),
+    }).run();
+    createdUserIds.push(viewerId);
+
+    const status = await new Promise<number>((resolve, reject) => {
+      const socket = new WebSocket(url, ['nexora', `nexora.bearer.${signJWT({
+        id: viewerId,
+        email: `${viewerId}@example.test`,
+        name: 'WebSocket viewer test',
+        role: 'viewer',
+        organizationId: 'org-default',
+      })}`]);
+      socket.once('unexpected-response', (_request, response) => {
+        response.resume();
+        resolve(response.statusCode ?? 0);
+      });
+      socket.once('error', reject);
+      setTimeout(() => reject(new Error('Viewer WebSocket handshake did not finish')), 3000).unref();
+    });
+    expect(status).toBe(403);
+  });
+
   it('closes a live socket after the account is deleted', async () => {
     const socket = await connect(url, token);
     const closed = waitForClose(socket);

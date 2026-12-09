@@ -12,11 +12,9 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 import { useChatStore } from '@/stores/chat.store';
 
 interface SidebarProps {
@@ -65,8 +63,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       groupTitle: 'Construir',
       items: [
-        { path: '/providers', label: 'Proveedores de IA', icon: Cpu },
-        { path: '/agents', label: 'Agentes Autónomos', icon: Bot },
+        { path: '/providers', label: 'Proveedores', icon: Cpu },
+        { path: '/agents', label: 'Agentes', icon: Bot },
         { path: '/mcp', label: 'MCP Hub', icon: Server },
         { path: '/workflows', label: 'Flujos de Trabajo', icon: GitFork },
       ],
@@ -76,18 +74,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         {
           path: '/chat',
-          label: 'Chat Multi-Agente',
+          label: 'Chat',
           icon: MessageSquare,
           showBadge: pendingApprovalsCount > 0,
         },
-        { path: '/executions', label: 'Centro de Ejecuciones', icon: Activity },
-        { path: '/analytics', label: 'Uso y Métricas', icon: BarChart3 },
+        { path: '/executions', label: 'Ejecuciones', icon: Activity },
+        { path: '/analytics', label: 'Métricas', icon: BarChart3 },
       ],
     },
     {
       groupTitle: 'Ajustes',
       items: [
-        { path: '/audit', label: 'Auditoría Zero-Trust', icon: ShieldCheck },
+        { path: '/audit', label: 'Auditoría', icon: ShieldCheck },
         { path: '/settings', label: 'Configuración', icon: Settings },
       ],
     },
@@ -98,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-black/70 lg:hidden"
           onClick={onCloseMobile}
         />
       )}
@@ -106,7 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Main Sidebar Element */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-default/80 bg-bg-card/95 backdrop-blur-md transition-all duration-300 ease-in-out lg:static',
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-default bg-bg-card transition-all duration-300 ease-in-out lg:static',
           collapsed ? 'w-18' : 'w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
@@ -118,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onCloseMobile}
             className="flex items-center space-x-3 overflow-hidden group"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-bg-surface border border-border-default p-1 shadow-sm transition-all">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-cards bg-bg-surface border border-border-default p-1 shadow-sm transition-all">
               <img
                 src="/nexora-logo.png"
                 alt="NEXORA Logo"
@@ -127,13 +125,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             {!collapsed && (
               <div className="flex flex-col">
-                <span className="text-subtitle font-[510] tracking-tight text-fg-primary flex items-center gap-1.5">
-                  NEXORA
-                  <span className="text-caption font-mono px-1.5 py-0.2 rounded-[4px] bg-bg-brand-subtle text-fg-brand border border-border-brand">
-                    SaaS
-                  </span>
-                </span>
-                <span className="text-caption text-fg-muted">Multi-Agent System</span>
+                <span className="text-subtitle font-[510] tracking-tight text-fg-primary">NEXORA</span>
+                <span className="text-caption text-fg-muted">Agentes y flujos</span>
               </div>
             )}
           </NavLink>
@@ -153,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {navGroups.map((group) => (
             <div key={group.groupTitle} className="space-y-1">
               {!collapsed && (
-                <div className="px-3 pb-1 text-caption font-[510] uppercase tracking-wider text-fg-muted">
+                <div className="px-3 pb-1 text-caption font-[510] tracking-wider text-fg-muted">
                   {group.groupTitle}
                 </div>
               )}
@@ -172,9 +165,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={onCloseMobile}
                     title={collapsed ? item.label : undefined}
                     className={cn(
-                      'flex items-center rounded-[6px] px-3 py-2 text-body font-medium transition-all group relative',
+                      'flex items-center rounded-buttons px-3 py-2 text-body font-medium transition-all group relative',
                       isActive
-                        ? 'bg-bg-brand-subtle text-fg-brand font-[510] border border-border-brand shadow-xs'
+                        ? 'bg-bg-surface/70 text-fg-primary font-[510]'
                         : 'text-fg-secondary hover:bg-bg-surface hover:text-fg-primary'
                     )}
                   >
@@ -202,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
 
                     {isActive && (
-                      <div className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#e4f222]" />
+                      <div className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-bg-brand" />
                     )}
                   </NavLink>
                 );
@@ -214,24 +207,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Bottom System Status Widget */}
         <div className="p-3 border-t border-border-default/80 shrink-0">
           {!collapsed ? (
-            <div className="rounded-[6px] border border-border-default/90 bg-bg-card/60 p-2.5">
+            <div className="rounded-buttons border border-border-default/90 bg-bg-card/60 p-2.5">
               <div className="flex items-center justify-between mb-1">
                 <span className="flex items-center gap-1.5 text-caption font-medium text-fg-secondary">
-                  <span className="h-2 w-2 rounded-full bg-fg-success" />
-                  Zero-Trust Bridge
+                  <ShieldCheck className="h-3.5 w-3.5 text-fg-muted" />
+                  Aprobación de escritura
                 </span>
-                <Badge variant="success" className="text-caption py-0 px-1.5">
-                  Activo
-                </Badge>
               </div>
               <p className="text-caption text-fg-muted">
-                Aprobación humana requerida para escritura.
+                Las acciones de escritura requieren revisión humana.
               </p>
             </div>
           ) : (
             <div
               className="flex justify-center py-2"
-              title="Zero-Trust Bridge Activo"
+              title="Revisión humana para acciones de escritura"
             >
               <ShieldCheck className="h-5 w-5 text-fg-success" />
             </div>

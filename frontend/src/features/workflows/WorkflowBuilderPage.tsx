@@ -4,6 +4,7 @@ import {
   Background,
   Controls,
   MiniMap,
+  Panel,
   applyNodeChanges,
   applyEdgeChanges,
   addEdge,
@@ -115,7 +116,7 @@ export const WorkflowBuilderPage: React.FC = () => {
   const onConnect = useCallback(
     (params: Connection) =>
       setEdges((eds) =>
-        addEdge({ ...params, animated: true, style: { stroke: '#8b5cf6', strokeWidth: 2 } }, eds)
+        addEdge({ ...params, animated: true, style: { stroke: 'var(--color-border-hover)', strokeWidth: 2 } }, eds)
       ),
     []
   );
@@ -194,7 +195,7 @@ export const WorkflowBuilderPage: React.FC = () => {
         nodes: nodes as any,
         edges: edges as any,
       });
-      setSaveFeedback('✓ Guardado exitoso');
+      setSaveFeedback('Flujo guardado');
       setTimeout(() => setSaveFeedback(null), 2500);
     }
   };
@@ -203,7 +204,7 @@ export const WorkflowBuilderPage: React.FC = () => {
     if (currentWorkflow) {
       const dup = duplicateWorkflow(currentWorkflow.id);
       if (dup) {
-        toast.success('Workflow duplicado', `Copia creada: "${dup.name}"`);
+        toast.success('Flujo duplicado', `Copia creada: "${dup.name}"`);
       }
     }
   };
@@ -218,13 +219,13 @@ export const WorkflowBuilderPage: React.FC = () => {
     a.download = `${currentWorkflow.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Workflow exportado', 'Archivo JSON generado y descargado exitosamente.');
+    toast.success('Flujo exportado', 'Archivo JSON generado y descargado.');
   };
 
   const handleNewWorkflow = () => {
-    const name = prompt('Nombre del nuevo pipeline:', 'Nuevo Pipeline Multiagente');
+    const name = prompt('Nombre del nuevo flujo:', 'Nuevo flujo multiagente');
     if (name) {
-      createWorkflow(name, 'Pipeline autónomo diseñado con React Flow');
+      createWorkflow(name, 'Flujo de trabajo multiagente');
     }
   };
 
@@ -248,14 +249,14 @@ export const WorkflowBuilderPage: React.FC = () => {
   };
 
   return (
-    <div className="relative h-[calc(100vh-8.5rem)] w-full rounded-[12px] border border-border-default bg-bg-card overflow-hidden shadow-2xl flex flex-col">
+    <div className="relative min-h-[28rem] h-[calc(100dvh-8rem)] w-full rounded-cards border border-border-default bg-bg-card overflow-hidden flex flex-col">
       {/* Top Toolbar */}
-      <div className="z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border-default/90 bg-bg-card/90 px-4 py-2.5 backdrop-blur-md">
+      <div className="z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border-default bg-bg-card px-3 py-2.5 sm:px-4">
         {/* Workflow Switcher & Info */}
-        <div className="flex items-center space-x-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 font-[510] text-body text-fg-primary">
             <Layers className="h-4 w-4 text-fg-brand" />
-            <span className="hidden sm:inline">Pipeline:</span>
+            <span className="hidden sm:inline">Flujo:</span>
           </div>
 
           <div className="w-56 sm:w-80">
@@ -278,7 +279,7 @@ export const WorkflowBuilderPage: React.FC = () => {
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {saveFeedback && (
             <span className="text-caption font-mono text-fg-success font-[510] animate-in fade-in">
               {saveFeedback}
@@ -389,7 +390,7 @@ export const WorkflowBuilderPage: React.FC = () => {
               variant="default"
               size="sm"
               onClick={handleRunSimulation}
-              className="bg-fg-success hover:bg-emerald-500 text-caption h-8 shadow-md shadow-emerald-700/20"
+              className="text-caption h-8"
             >
               <Play className="mr-1.5 h-3.5 w-3.5 fill-current" />
               Simular Ejecución
@@ -399,76 +400,13 @@ export const WorkflowBuilderPage: React.FC = () => {
               variant="destructive"
               size="sm"
               onClick={stopSimulation}
-              className="text-caption h-8 animate-pulse"
+              className="text-caption h-8"
             >
               <Square className="mr-1.5 h-3.5 w-3.5 fill-current" />
               Detener
             </Button>
           )}
         </div>
-      </div>
-
-      {/* Floating Node Palette */}
-      <div className="absolute left-4 top-16 z-20 hidden md:flex flex-col gap-1.5 p-2 rounded-[12px] border border-border-default bg-bg-card/90 shadow-xl backdrop-blur-md">
-        <span className="text-caption font-[510] uppercase tracking-wider text-fg-secondary px-2 py-0.5">
-          Agregar Nodos
-        </span>
-
-        <button
-          onClick={() => handleAddNode('agent', 'AI Agent')}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-caption font-medium text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
-        >
-          <Bot className="h-3.5 w-3.5 text-fg-brand" />
-          <span>AI Agent</span>
-        </button>
-
-        <button
-          onClick={() => handleAddNode('mcp_tool', 'MCP Tool')}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-caption font-medium text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
-        >
-          <Wrench className="h-3.5 w-3.5 text-fg-warning" />
-          <span>MCP Tool</span>
-        </button>
-
-        <button
-          onClick={() => handleAddNode('condition', 'Condición')}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-caption font-medium text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
-        >
-          <GitBranch className="h-3.5 w-3.5 text-fg-brand" />
-          <span>Condition</span>
-        </button>
-
-        <button
-          onClick={() => handleAddNode('parallel', 'Paralelo')}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-caption font-medium text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
-        >
-          <Split className="h-3.5 w-3.5 text-purple-400" />
-          <span>Parallel</span>
-        </button>
-
-        <button
-          onClick={() => handleAddNode('human_approval', 'Human Approval')}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-caption font-medium text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
-        >
-          <ShieldCheck className="h-3.5 w-3.5 text-fg-warning" />
-          <span>Human Approval</span>
-        </button>
-
-        <button
-          onClick={() => handleAddNode('output', 'Output')}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-caption font-medium text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
-        >
-          <Package className="h-3.5 w-3.5 text-fg-brand" />
-          <span>Output</span>
-        </button>
-
-        <button
-          onClick={() => handleAddNode('end', 'End Pipeline')}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-caption font-medium text-fg-secondary hover:bg-bg-surface hover:text-[#ffffff] transition-colors cursor-pointer"
-        >
-          <Flag className="h-3.5 w-3.5 text-fg-error" />
-          <span>End</span>
-        </button>
       </div>
 
       {/* Main React Flow Canvas */}
@@ -482,16 +420,48 @@ export const WorkflowBuilderPage: React.FC = () => {
           onNodeClick={onNodeClick}
           onNodeDoubleClick={onNodeDoubleClick}
           nodeTypes={nodeTypes as any}
+          colorMode="dark"
           fitView
-          minZoom={0.2}
+          minZoom={0.55}
           maxZoom={1.5}
         >
-          <Background color="#1e293b" gap={20} size={1} variant={BackgroundVariant.Dots} />
-          <Controls className="!bg-bg-card !border-slate-800 !text-white fill-white" />
+          <Panel position="top-left" className="!m-3">
+            <details className="group rounded-cards border border-border-default bg-bg-card shadow-sm">
+              <summary className="cursor-pointer list-none px-3 py-2 text-caption font-medium text-fg-secondary marker:hidden">
+                + Agregar nodos
+              </summary>
+              <div className="flex min-w-40 flex-col gap-1 border-t border-border-default p-2">
+                {[
+                  ['agent', 'Agente IA', Bot],
+                  ['mcp_tool', 'Herramienta MCP', Wrench],
+                  ['condition', 'Condición', GitBranch],
+                  ['parallel', 'Ejecución paralela', Split],
+                  ['human_approval', 'Aprobación humana', ShieldCheck],
+                  ['output', 'Resultado', Package],
+                  ['end', 'Fin del flujo', Flag],
+                ].map(([type, label, Icon]) => {
+                  const NodeIcon = Icon as typeof Bot;
+                  return (
+                    <button
+                      key={type as string}
+                      onClick={() => handleAddNode(type as WorkflowNodeType, label as string)}
+                      className="flex items-center gap-2 rounded-buttons px-2.5 py-2 text-caption text-fg-secondary transition-colors hover:bg-bg-surface hover:text-fg-primary"
+                    >
+                      <NodeIcon className="h-3.5 w-3.5 text-fg-muted" />
+                      <span>{label as string}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
+          </Panel>
+          <Background color="var(--color-border-default)" gap={20} size={1} variant={BackgroundVariant.Dots} />
+          <Controls className="!border-border-default !bg-bg-card !text-fg-secondary" />
           <MiniMap
-            nodeStrokeColor="#64748b"
-            nodeColor="#334155"
-            className="!bg-slate-950/80 !border-slate-800 rounded-[6px] overflow-hidden"
+            nodeStrokeColor="var(--color-fg-muted)"
+            nodeColor="var(--color-graphite)"
+            maskColor="rgba(8, 9, 10, 0.72)"
+            className="!border-border-default !bg-bg-card rounded-buttons overflow-hidden"
           />
         </ReactFlow>
       </div>
@@ -508,29 +478,29 @@ export const WorkflowBuilderPage: React.FC = () => {
 
       {/* Templates Modal */}
       {showTemplatesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowTemplatesModal(false)}>
-          <div className="w-full max-w-2xl mx-4 max-h-[80vh] overflow-y-auto rounded-[12px] border border-border-default bg-bg-card shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 " onClick={() => setShowTemplatesModal(false)}>
+          <div className="w-full max-w-2xl mx-4 max-h-[80vh] overflow-y-auto rounded-cards border border-border-default bg-bg-card shadow-md p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-fg-brand" />
-                <h2 className="text-lg font-[510] text-fg-primary">Plantillas de Workflow</h2>
+                <h2 className="text-lg font-[510] text-fg-primary">Plantillas de flujos</h2>
               </div>
-              <button onClick={() => setShowTemplatesModal(false)} className="p-1.5 rounded-[6px] text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition-colors cursor-pointer">
+              <button aria-label="Cerrar plantillas" onClick={() => setShowTemplatesModal(false)} className="p-1.5 rounded-buttons text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition-colors cursor-pointer">
                 <Square className="h-4 w-4" />
               </button>
             </div>
             <p className="text-caption text-fg-secondary mb-4">
-              Selecciona una plantilla predefinida para iniciar un pipeline con nodos y conexiones preconfiguradas.
+              Elige una plantilla para empezar con nodos y conexiones ya configurados.
             </p>
             <div className="space-y-3">
               {WORKFLOW_TEMPLATES.map((tpl) => (
-                <div key={tpl.id} className="p-4 rounded-[12px] border border-border-default bg-bg-card/60 hover:border-border-brand/60 transition-colors">
+                <div key={tpl.id} className="p-4 rounded-cards border border-border-default bg-bg-card/60 hover:border-border-brand/60 transition-colors">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="text-body font-[510] text-fg-primary">{tpl.name}</h3>
-                        <Badge variant="secondary" className="text-[10px]">{tpl.badge}</Badge>
-                        <Badge variant="outline" className="text-[10px]">{tpl.category}</Badge>
+                        <Badge variant="secondary" className="text-caption">{tpl.badge}</Badge>
+                        <Badge variant="outline" className="text-caption">{tpl.category}</Badge>
                       </div>
                       <p className="text-caption text-fg-secondary leading-relaxed">{tpl.description}</p>
                       <p className="text-caption text-fg-secondary mt-1 font-mono">
@@ -549,7 +519,7 @@ export const WorkflowBuilderPage: React.FC = () => {
                           setActiveWorkflowId(created.id);
                         }
                         setShowTemplatesModal(false);
-                        toast.success('Plantilla Aplicada', `Pipeline "${tpl.name}" creado desde plantilla.`);
+                        toast.success('Plantilla aplicada', `Flujo "${tpl.name}" creado desde la plantilla.`);
                       }}
                     >
                       <Plus className="mr-1 h-3.5 w-3.5" /> Crear
@@ -564,14 +534,14 @@ export const WorkflowBuilderPage: React.FC = () => {
 
       {/* Webhook Info Modal */}
       {showWebhookModal && currentWorkflow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowWebhookModal(false)}>
-          <div className="w-full max-w-lg mx-4 rounded-[12px] border border-border-default bg-bg-card shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 " onClick={() => setShowWebhookModal(false)}>
+          <div className="w-full max-w-lg mx-4 rounded-cards border border-border-default bg-bg-card shadow-md p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <Globe className="h-5 w-5 text-fg-success" />
                 <h2 className="text-lg font-[510] text-fg-primary">Webhook de Trigger</h2>
               </div>
-              <button onClick={() => { setShowWebhookModal(false); setCopiedWebhook(false); }} className="p-1.5 rounded-[6px] text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition-colors cursor-pointer">
+              <button aria-label="Cerrar información del webhook" onClick={() => { setShowWebhookModal(false); setCopiedWebhook(false); }} className="p-1.5 rounded-buttons text-fg-secondary hover:text-fg-primary hover:bg-bg-surface transition-colors cursor-pointer">
                 <Square className="h-4 w-4" />
               </button>
             </div>
@@ -581,9 +551,9 @@ export const WorkflowBuilderPage: React.FC = () => {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-caption font-[510] text-fg-secondary mb-1.5 uppercase tracking-wider">URL del Webhook</label>
+                <label className="block text-caption font-[510] text-fg-secondary mb-1.5 tracking-wider">URL del Webhook</label>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 p-2.5 rounded-[6px] bg-black/60 border border-border-default text-caption font-mono text-fg-brand break-all">
+                  <code className="flex-1 p-2.5 rounded-buttons bg-black/60 border border-border-default text-caption font-mono text-fg-brand break-all">
                     POST http://localhost:3001/v1/workflows/{currentWorkflow.id}/trigger
                   </code>
                   <Button
@@ -602,8 +572,8 @@ export const WorkflowBuilderPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-caption font-[510] text-fg-secondary mb-1.5 uppercase tracking-wider">Ejemplo cURL</label>
-                <pre className="p-3 rounded-[6px] bg-black/60 border border-border-default text-caption font-mono text-fg-secondary leading-relaxed whitespace-pre-wrap">
+                <label className="block text-caption font-[510] text-fg-secondary mb-1.5 tracking-wider">Ejemplo cURL</label>
+                <pre className="p-3 rounded-buttons bg-black/60 border border-border-default text-caption font-mono text-fg-secondary leading-relaxed whitespace-pre-wrap">
 {`curl -X POST \\
   http://localhost:3001/v1/workflows/${currentWorkflow.id}/trigger \\
   -H "Content-Type: application/json" \\
@@ -612,8 +582,8 @@ export const WorkflowBuilderPage: React.FC = () => {
                 </pre>
               </div>
 
-              <div className="p-3 rounded-[6px] bg-bg-brand-subtle/20 border border-border-brand/30 text-caption text-fg-secondary">
-                <span className="font-[510] text-fg-brand">💡 Nota:</span> El webhook requiere autenticación JWT. Configura los headers de autorización apropiadamente.
+              <div className="p-3 rounded-buttons bg-bg-brand-subtle/20 border border-border-brand/30 text-caption text-fg-secondary">
+                <span className="font-[510] text-fg-brand">Nota:</span> El webhook requiere autenticación JWT. Configura los encabezados de autorización.
               </div>
             </div>
           </div>

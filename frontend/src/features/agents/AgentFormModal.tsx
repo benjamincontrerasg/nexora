@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronRight,
   Sliders,
+  CheckCircle2,
+  Circle,
 } from 'lucide-react';
 import {
   Dialog,
@@ -198,7 +200,7 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
                       options={[
                         { value: 'Architect', label: 'Architect (Análisis y Diseño)', description: 'Diseño técnico, estructura de sistemas y APIs' },
                         { value: 'Developer', label: 'Developer (Implementación y Tests)', description: 'Codificación, tests unitarios y refactorización' },
-                        { value: 'Reviewer', label: 'Reviewer (Auditoría y Seguridad)', description: 'Revisión estricta de código y cumplimiento Zero-Trust' },
+                        { value: 'Reviewer', label: 'Revisor (auditoría y seguridad)', description: 'Revisa código y las políticas definidas' },
                         { value: 'Research', label: 'Research (Investigación y Docs)', description: 'Búsqueda web, extracción y síntesis documental' },
                         { value: 'Coordinator', label: 'Coordinator (Orquestación)', description: 'Desglose y delegación de tareas multi-agente' },
                         { value: 'Custom', label: 'Custom Role', description: 'Rol personalizado con instrucciones a medida' },
@@ -242,7 +244,10 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
                       options={providers.map((p) => ({
                         value: p.id,
                         label: p.name,
-                        description: p.status === 'connected' ? '🟢 Conectado' : '⚪ Sin conectar',
+                        description: p.status === 'connected' ? 'Conectado' : 'Sin conexión',
+                        icon: p.status === 'connected'
+                          ? <CheckCircle2 className="h-4 w-4 text-fg-success" />
+                          : <Circle className="h-4 w-4 text-fg-muted" />,
                       }))}
                     />
                   )}
@@ -275,7 +280,7 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-caption font-medium text-fg-secondary">
-                  System Prompt (Instrucciones de Personalidad y Metodología)
+                  Instrucciones y método de trabajo
                 </label>
                 <span className="text-caption text-fg-secondary font-mono">Markdown soportado</span>
               </div>
@@ -288,7 +293,7 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
             </div>
 
             {/* Collapsible Hyperparameters (Avanzado) */}
-            <div className="rounded-[6px] border border-border-default bg-bg-card/40 overflow-hidden">
+            <div className="rounded-buttons border border-border-default bg-bg-card/40 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowAdvanced(!showAdvanced)}
@@ -373,9 +378,9 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
                     <div
                       key={tool.id}
                       onClick={() => toggleTool(tool.id)}
-                      className={`group relative flex items-center justify-between p-2.5 rounded-[6px] border text-caption cursor-pointer transition-all ${
+                      className={`group relative flex items-center justify-between p-2.5 rounded-buttons border text-caption cursor-pointer transition-all ${
                         isChecked
-                          ? 'border-[#e4f222] bg-[#e4f222]/[0.06] shadow-[0_0_12px_rgba(228,242,34,0.06)]'
+                          ? 'border-border-brand bg-bg-brand/[0.06] shadow-[0_0_12px_rgba(228,242,34,0.06)]'
                           : 'border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface'
                       }`}
                     >
@@ -384,8 +389,8 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
                         <div
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-all ${
                             isChecked
-                              ? 'border-[#e4f222] bg-[#e4f222] text-[#08090a]'
-                              : 'border-[#383b3f] bg-transparent group-hover:border-[#62666d]'
+                              ? 'border-border-brand bg-bg-brand text-bg-base'
+                              : 'border-border-hover bg-transparent group-hover:border-border-hover'
                           }`}
                         >
                           {isChecked && (
@@ -396,15 +401,15 @@ export const AgentFormModal: React.FC<AgentFormModalProps> = ({ agent, open, onC
                         </div>
 
                         <div className="overflow-hidden">
-                          <p className={`font-mono text-[12px] font-[510] truncate ${isChecked ? 'text-[#ffffff]' : 'text-[#d0d6e0]'}`}>
+                          <p className={`font-mono text-[12px] font-[510] truncate ${isChecked ? 'text-fg-primary' : 'text-fg-secondary'}`}>
                             {tool.name}
                           </p>
-                          <p className="text-[11px] text-[#8a8f98] truncate">{tool.serverName}</p>
+                          <p className="text-caption text-fg-muted truncate">{tool.serverName}</p>
                         </div>
                       </div>
 
                       {isChecked && (
-                        <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded-[3px] bg-[#e4f222]/15 text-[#e4f222] border border-[#e4f222]/30">
+                        <span className="shrink-0 text-caption font-mono px-1.5 py-0.5 rounded-[3px] bg-bg-brand/15 text-fg-brand border border-border-brand/30">
                           ON
                         </span>
                       )}

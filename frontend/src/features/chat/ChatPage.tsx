@@ -116,10 +116,10 @@ export const ChatPage: React.FC = () => {
               <div
                 key={c.id}
                 onClick={() => setActiveConversationId(c.id)}
-                className={`p-2.5 rounded-[6px] text-caption cursor-pointer transition-colors ${
+                className={`p-2.5 rounded-buttons text-caption cursor-pointer transition-colors ${
                   activeConversationId === c.id
                     ? 'bg-bg-brand-subtle/40 border border-border-brand/60 text-fg-primary'
-                    : 'text-fg-secondary hover:bg-bg-surface hover:text-[#d0d6e0] border border-transparent'
+                    : 'text-fg-secondary hover:bg-bg-surface hover:text-fg-secondary border border-transparent'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -154,7 +154,7 @@ export const ChatPage: React.FC = () => {
                 return (
                   <div
                     key={agId}
-                    className={`flex items-center justify-between p-2 rounded-[6px] border ${
+                    className={`flex items-center justify-between p-2 rounded-buttons border ${
                       isTyping
                         ? 'bg-bg-warning/30 border-fg-warning/60 text-fg-warning animate-pulse'
                         : isCurrentActive
@@ -172,7 +172,7 @@ export const ChatPage: React.FC = () => {
                       />
                       <div className="truncate">
                         <p className="font-medium truncate text-caption">{ag?.name || agId}</p>
-                        <p className="text-caption text-fg-secondary font-mono">{ag?.role || 'Agent'}</p>
+                        <p className="text-caption text-fg-secondary font-mono">{ag?.role || 'Agente'}</p>
                       </div>
                     </div>
 
@@ -192,11 +192,11 @@ export const ChatPage: React.FC = () => {
       </div>
 
       {/* Right Column: Chat Room & Simulation Stream */}
-      <div className="flex-1 flex flex-col rounded-[12px] border border-border-default bg-bg-card overflow-hidden shadow-2xl">
+      <div className="flex-1 flex flex-col rounded-cards border border-border-default bg-bg-card overflow-hidden shadow-md">
         {/* Chat Room Top Bar */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-border-default bg-bg-card/80 backdrop-blur-md">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border-default bg-bg-card">
           <div className="flex items-center space-x-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[6px] bg-gradient-to-tr from-[#e4f222] to-[#e4f222] text-fg-primary">
+            <div className="flex h-9 w-9 items-center justify-center rounded-buttons bg-gradient-to-tr from-bg-brand to-bg-brand text-fg-primary">
               <MessageSquare className="h-4 w-4" />
             </div>
             <div>
@@ -275,14 +275,14 @@ export const ChatPage: React.FC = () => {
 
         {/* Zero-Trust Active Approval Spotlight Banner */}
         {activePendingApproval && (
-          <div className="mx-4 mt-3 p-3.5 rounded-[12px] border-2 border-fg-warning bg-bg-warning/20 shadow-md shadow-amber-950/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-in slide-in-from-top-2">
+          <div className="mx-4 mt-3 p-3.5 rounded-cards border border-fg-warning bg-bg-warning/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-in slide-in-from-top-2">
             <div className="flex items-start gap-3">
-              <div className="p-2 rounded-[6px] bg-fg-warning/20 text-fg-warning shrink-0 mt-0.5">
+              <div className="p-2 rounded-buttons bg-fg-warning/20 text-fg-warning shrink-0 mt-0.5">
                 <ShieldAlert className="h-5 w-5 animate-pulse" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-caption font-[510] text-fg-warning uppercase tracking-wider">
+                  <span className="text-caption font-[510] text-fg-warning tracking-wider">
                     Acción en Espera de Autorización Humana
                   </span>
                   <Badge variant="warning" className="text-caption font-mono py-0">
@@ -301,7 +301,7 @@ export const ChatPage: React.FC = () => {
               <Button
                 variant="default"
                 size="sm"
-                className="bg-fg-success hover:bg-emerald-500 text-[#08090a] font-[510] px-3.5 h-8 shadow-sm"
+                className="bg-fg-success hover:bg-emerald-500 text-bg-base font-[510] px-3.5 h-8 shadow-sm"
                 onClick={() => respondToApproval(activePendingApproval.id, true)}
               >
                 <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
@@ -329,7 +329,7 @@ export const ChatPage: React.FC = () => {
             if (isSystem) {
               return (
                 <div key={msg.id} className="flex justify-center my-2">
-                  <div className="rounded-[6px] bg-bg-card/80 px-3 py-1.5 border border-border-default text-caption text-fg-secondary flex items-center gap-1.5 max-w-lg text-center">
+                  <div className="rounded-buttons bg-bg-card/80 px-3 py-1.5 border border-border-default text-caption text-fg-secondary flex items-center gap-1.5 max-w-lg text-center">
                     <Sparkles className="h-3.5 w-3.5 text-fg-brand shrink-0" />
                     <span>{msg.content}</span>
                   </div>
@@ -366,7 +366,7 @@ export const ChatPage: React.FC = () => {
 
                 {/* Message Bubble */}
                 <div
-                  className={`rounded-[12px] px-4 py-3 text-body leading-relaxed max-w-2xl shadow-md ${
+                  className={`rounded-cards px-4 py-3 text-body leading-relaxed max-w-2xl shadow-md ${
                     isUser
                       ? 'bg-bg-brand text-fg-primary rounded-tr-none'
                       : 'bg-bg-card/90 border border-border-default text-fg-primary rounded-tl-none'
@@ -374,8 +374,8 @@ export const ChatPage: React.FC = () => {
                 >
                   {/* Thought Trace Inspector */}
                   {msg.thoughtTrace && (
-                    <div className="mb-2.5 rounded-[6px] bg-bg-card/70 p-2.5 border border-border-default/90 text-caption text-fg-secondary space-y-1">
-                      <div className="flex items-center gap-1 text-caption font-[510] text-fg-brand uppercase tracking-wider">
+                    <div className="mb-2.5 rounded-buttons bg-bg-card/70 p-2.5 border border-border-default/90 text-caption text-fg-secondary space-y-1">
+                      <div className="flex items-center gap-1 text-caption font-[510] text-fg-brand tracking-wider">
                         <Terminal className="h-3 w-3" />
                         Cadena de Razonamiento Interno (Thought Trace)
                       </div>
@@ -387,20 +387,20 @@ export const ChatPage: React.FC = () => {
                   <div className="whitespace-pre-wrap">
                     {msg.content}
                     {msg.status === 'streaming' && (
-                      <span className="inline-block w-2 h-4 ml-1 bg-violet-400 animate-pulse align-middle" />
+                      <span aria-hidden="true" className="inline-block w-0.5 h-4 ml-1 bg-fg-muted align-middle" />
                     )}
                   </div>
 
                   {/* Tool Executions Badge Box */}
                   {msg.toolExecutions && msg.toolExecutions.length > 0 && (
                     <div className="mt-3 space-y-1.5 pt-2 border-t border-border-default">
-                      <span className="text-caption font-[510] uppercase tracking-wider text-fg-secondary block">
+                      <span className="text-caption font-[510] tracking-wider text-fg-secondary block">
                         Herramientas MCP Invocadas
                       </span>
                       {msg.toolExecutions.map((tool) => (
                         <div
                           key={tool.id}
-                          className="flex items-center justify-between p-2 rounded-[6px] bg-bg-card/60 border border-border-default text-caption font-mono"
+                          className="flex items-center justify-between p-2 rounded-buttons bg-bg-card/60 border border-border-default text-caption font-mono"
                         >
                           <div className="flex items-center gap-2">
                             <span className="text-fg-brand font-[510]">{tool.toolName}</span>
@@ -425,18 +425,18 @@ export const ChatPage: React.FC = () => {
 
                   {/* Interactive Human Approval Request Banner (Zero-Trust) */}
                   {msg.approvalRequest && msg.approvalRequest.status === 'pending' && (
-                    <div className="mt-4 rounded-[12px] border-2 border-fg-warning bg-bg-warning/25 p-4 space-y-3 shadow-lg shadow-amber-950/30 animate-in zoom-in-95 duration-150">
+                    <div className="mt-4 rounded-cards border border-fg-warning bg-bg-warning/25 p-4 space-y-3 animate-in zoom-in-95 duration-150">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-body font-[510] text-fg-warning">
                           <ShieldAlert className="h-5 w-5 animate-pulse" />
-                          <span>Aprobación Humana Requerida (Zero-Trust)</span>
+                          <span>Esta acción requiere aprobación</span>
                         </div>
-                        <Badge variant="warning" className="text-caption font-mono uppercase">
+                        <Badge variant="warning" className="text-caption font-mono">
                           {msg.approvalRequest.id}
                         </Badge>
                       </div>
 
-                      <div className="rounded-[6px] bg-bg-card/70 border border-border-default p-3">
+                      <div className="rounded-buttons bg-bg-card/70 border border-border-default p-3">
                         <p className="text-body font-[510] text-fg-primary leading-relaxed">
                           {msg.approvalRequest.actionDescription}
                         </p>
@@ -451,7 +451,7 @@ export const ChatPage: React.FC = () => {
                         <Button
                           variant="default"
                           size="sm"
-                          className="text-body h-9 px-4 bg-fg-success hover:bg-emerald-500 text-[#08090a] font-[510] shadow-md"
+                          className="text-body h-9 px-4 bg-fg-success hover:bg-emerald-500 text-bg-base font-[510] shadow-md"
                           onClick={() => respondToApproval(msg.approvalRequest!.id, true)}
                         >
                           <CheckCircle2 className="mr-2 h-4 w-4" />
@@ -488,10 +488,10 @@ export const ChatPage: React.FC = () => {
           {activeTypingAgent && (
             <div className="flex items-center space-x-2 text-caption text-fg-secondary py-2">
               <div className="flex h-5 w-5 items-center justify-center rounded-md bg-bg-surface text-fg-brand">
-                <Bot className="h-3.5 w-3.5 animate-pulse" />
+                <Bot className="h-3.5 w-3.5" />
               </div>
               <span className="font-[510] text-fg-secondary">{activeTypingAgent.name}</span>
-              <span className="text-caption text-fg-warning animate-pulse">está pensando y generando respuesta...</span>
+              <span className="text-caption text-fg-secondary">Generando respuesta…</span>
             </div>
           )}
 
@@ -521,8 +521,8 @@ export const ChatPage: React.FC = () => {
 
       {/* New Chat Modal */}
       {newChatModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[12px] border border-border-default bg-bg-card p-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 ">
+          <div className="w-full max-w-md rounded-cards border border-border-default bg-bg-card p-5 shadow-md">
             <h3 className="text-subtitle font-[510] text-fg-primary mb-1">Nueva Sesión Multiagente</h3>
             <p className="text-caption text-fg-secondary mb-4">
               Crea una sala de conversación y selecciona qué agentes colaborarán en la tarea.
@@ -557,7 +557,7 @@ export const ChatPage: React.FC = () => {
                               : [...prev, ag.id]
                           )
                         }
-                        className={`p-2 rounded-[6px] border text-caption cursor-pointer flex items-center justify-between ${
+                        className={`p-2 rounded-buttons border text-caption cursor-pointer flex items-center justify-between ${
                           isSelected
                             ? 'bg-bg-brand-subtle/40 border-border-brand text-fg-primary'
                             : 'bg-bg-card/40 border-border-default text-fg-secondary'

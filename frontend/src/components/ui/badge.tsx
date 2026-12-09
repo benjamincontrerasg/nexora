@@ -3,24 +3,24 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-[4px] px-1.5 py-0 text-[12px] font-normal tracking-[-0.010em] transition-colors select-none',
+  'inline-flex items-center rounded-badges px-1.5 py-0 text-[12px] font-normal tracking-[-0.010em] transition-colors select-none',
   {
     variants: {
       variant: {
         default:
-          'bg-[rgba(255,255,255,0.05)] text-[#d0d6e0] border border-border-default',
+          'bg-bg-surface text-fg-secondary border border-border-default',
         secondary:
-          'bg-[rgba(255,255,255,0.03)] text-[#8a8f98] border border-border-default',
+          'bg-bg-surface/70 text-fg-muted border border-border-default',
         success:
-          'bg-[rgba(39,166,68,0.12)] text-[#27a644] border border-[#27a644]/40',
+          'bg-bg-success text-fg-success border border-fg-success/40',
         warning:
-          'bg-[rgba(251,191,36,0.12)] text-[#fbbf24] border border-[#fbbf24]/40',
+          'bg-bg-warning text-fg-warning border border-fg-warning/40',
         destructive:
-          'bg-[rgba(235,87,87,0.12)] text-[#eb5757] border border-[#eb5757]/40',
+          'bg-bg-error text-fg-error border border-fg-error/40',
         info:
-          'bg-[rgba(2,184,204,0.12)] text-[#02b8cc] border border-[#02b8cc]/40',
+          'bg-signal-teal/10 text-signal-teal border border-signal-teal/40',
         outline:
-          'bg-transparent text-[#8a8f98] border border-border-default',
+          'bg-transparent text-fg-muted border border-border-default',
       },
     },
     defaultVariants: {

@@ -15,7 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { ProviderLogo } from '@/components/shared/ProviderLogo';
 
-// Base wrapper for consistent SaaS styling
+// Shared visual language for every workflow node
 const NodeWrapper = ({
   children,
   selected,
@@ -46,9 +46,9 @@ const NodeWrapper = ({
 
   return (
     <div
-      className={`min-w-[220px] max-w-[260px] rounded-[12px] border bg-bg-card/95 p-3.5 shadow-xl backdrop-blur-md transition-all ${borderColor} ${
-        selected ? 'ring-2 ring-[#e4f222] shadow-[rgba(228,242,34,0.1)]' : ''
-      } ${isRunning ? 'ring-2 ring-amber-400 shadow-amber-500/30 animate-pulse' : ''} ${
+      className={`min-w-[220px] max-w-[260px] rounded-cards border bg-bg-card p-3.5 shadow-sm transition-colors ${borderColor} ${
+        selected ? 'ring-2 ring-border-brand shadow-sm' : ''
+      } ${isRunning ? 'ring-2 ring-fg-warning/50' : ''} ${
         isCompleted ? 'border-fg-success/80' : ''
       }`}
     >
@@ -178,14 +178,14 @@ export const AgentNode = memo((props: any) => {
         <Handle
           type="target"
           position={Position.Left}
-          className="!bg-[#e4f222] !w-3 !h-3 !border-2 !border-slate-900"
+          className="!bg-bg-brand !w-3 !h-3 !border-2 !border-slate-900"
         />
 
         <div
-          className={`p-3 rounded-[12px] border-2 bg-bg-card/95 shadow-2xl backdrop-blur-md flex flex-col items-center justify-center gap-1.5 transition-all ${
+          className={`p-3 rounded-cards border-2 bg-bg-card shadow-sm flex flex-col items-center justify-center gap-1.5 transition-colors ${
             isCurrentlyDraggingOrPressed
-              ? 'border-indigo-500 shadow-indigo-500/30 ring-2 ring-indigo-500/20'
-              : 'border-indigo-500/40 hover:border-indigo-500 hover:shadow-indigo-500/20'
+              ? 'border-border-brand ring-2 ring-border-brand/20'
+              : 'border-border-default hover:border-border-hover'
           }`}
         >
           {/* Logo Gemini con fondo transparente */}
@@ -197,19 +197,19 @@ export const AgentNode = memo((props: any) => {
             />
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-[510] text-indigo-300 font-mono tracking-tight px-1.5 py-0.5 rounded bg-[#e4f222]/10 border border-indigo-500/20">
+            <span className="text-caption font-[510] text-fg-secondary font-mono tracking-tight px-1.5 py-0.5 rounded bg-bg-surface border border-border-default">
               {data?.label || 'Gemini'}
             </span>
           </div>
-          <span className="text-[9px] text-[#8a8f98] font-sans tracking-wide">
-            Doble clic para expandir
+          <span className="text-caption text-fg-muted font-sans tracking-wide">
+            Doble clic para ampliar
           </span>
         </div>
 
         <Handle
           type="source"
           position={Position.Right}
-          className="!bg-[#e4f222] !w-3 !h-3 !border-2 !border-slate-900"
+          className="!bg-bg-brand !w-3 !h-3 !border-2 !border-slate-900"
         />
       </div>
     );
@@ -238,10 +238,10 @@ export const AgentNode = memo((props: any) => {
         />
 
         <div
-          className={`p-3 rounded-[12px] border-2 bg-bg-card/95 shadow-2xl backdrop-blur-md flex flex-col items-center justify-center gap-1.5 transition-all ${
+          className={`p-3 rounded-cards border-2 bg-bg-card shadow-sm flex flex-col items-center justify-center gap-1.5 transition-colors ${
             isCurrentlyDraggingOrPressed
-              ? 'border-blue-500 shadow-blue-500/30 ring-2 ring-blue-500/20'
-              : 'border-blue-500/40 hover:border-blue-500 hover:shadow-blue-500/20'
+              ? 'border-border-brand ring-2 ring-border-brand/20'
+              : 'border-border-default hover:border-border-hover'
           }`}
         >
           {/* Logo Ollama con cuerpo relleno de blanco y fondo exterior transparente */}
@@ -253,12 +253,12 @@ export const AgentNode = memo((props: any) => {
             />
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-[510] text-blue-300 font-mono tracking-tight px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20">
+            <span className="text-caption font-[510] text-fg-secondary font-mono tracking-tight px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20">
               {data?.label || 'Ollama'}
             </span>
           </div>
-          <span className="text-[9px] text-[#8a8f98] font-sans tracking-wide">
-            Doble clic para expandir
+          <span className="text-caption text-fg-muted font-sans tracking-wide">
+            Doble clic para ampliar
           </span>
         </div>
 
@@ -294,10 +294,10 @@ export const AgentNode = memo((props: any) => {
         />
 
         <div
-          className={`p-3 rounded-[12px] border-2 bg-bg-card/95 shadow-2xl backdrop-blur-md flex flex-col items-center justify-center gap-1.5 transition-all ${
+          className={`p-3 rounded-cards border-2 bg-bg-card shadow-sm flex flex-col items-center justify-center gap-1.5 transition-colors ${
             isCurrentlyDraggingOrPressed
-              ? 'border-emerald-500 shadow-emerald-500/30 ring-2 ring-emerald-500/20'
-              : 'border-emerald-500/40 hover:border-emerald-500 hover:shadow-emerald-500/20'
+              ? 'border-border-brand ring-2 ring-border-brand/20'
+              : 'border-border-default hover:border-border-hover'
           }`}
         >
           {/* Logo OpenAI con huecos rellenos de blanco y exterior transparente */}
@@ -309,12 +309,12 @@ export const AgentNode = memo((props: any) => {
             />
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-[510] text-emerald-300 font-mono tracking-tight px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+            <span className="text-caption font-[510] text-fg-secondary font-mono tracking-tight px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
               {data?.label || 'OpenAI'}
             </span>
           </div>
-          <span className="text-[9px] text-[#8a8f98] font-sans tracking-wide">
-            Doble clic para expandir
+          <span className="text-caption text-fg-muted font-sans tracking-wide">
+            Doble clic para ampliar
           </span>
         </div>
 
@@ -350,10 +350,10 @@ export const AgentNode = memo((props: any) => {
         />
 
         <div
-          className={`p-3 rounded-[12px] border-2 bg-bg-card/95 shadow-2xl backdrop-blur-md flex flex-col items-center justify-center gap-1.5 transition-all ${
+          className={`p-3 rounded-cards border-2 bg-bg-card shadow-sm flex flex-col items-center justify-center gap-1.5 transition-colors ${
             isCurrentlyDraggingOrPressed
-              ? 'border-orange-500 shadow-orange-500/30 ring-2 ring-orange-500/20'
-              : 'border-orange-500/40 hover:border-orange-500 hover:shadow-orange-500/20'
+              ? 'border-border-brand ring-2 ring-border-brand/20'
+              : 'border-border-default hover:border-border-hover'
           }`}
         >
           {/* Muestra claude1 (> <) ÚNICAMENTE mientras se mantiene presionado el ratón o se arrastra. Al soltar vuelve inmediatamente a claude2 */}
@@ -363,12 +363,12 @@ export const AgentNode = memo((props: any) => {
             className="w-14 h-14 object-contain drop-shadow-md select-none pointer-events-none transition-transform duration-150"
           />
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-[510] text-orange-300 font-mono tracking-tight px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20">
+            <span className="text-caption font-[510] text-fg-secondary font-mono tracking-tight px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20">
               {data?.label || 'Claude'}
             </span>
           </div>
-          <span className="text-[9px] text-[#8a8f98] font-sans tracking-wide">
-            Doble clic para expandir
+          <span className="text-caption text-fg-muted font-sans tracking-wide">
+            Doble clic para ampliar
           </span>
         </div>
 
@@ -395,42 +395,32 @@ export const AgentNode = memo((props: any) => {
       <NodeWrapper
         selected={selected}
         status={data?.status}
-        title={data?.label || 'AI Agent'}
+        title={data?.label || 'Agente IA'}
         icon={Bot}
         providerId={providerId}
         isClaude={isClaude}
-        badgeText={data?.agentId ? 'Autonomous' : 'Agent'}
+        badgeText={data?.agentId ? 'Autónomo' : 'Agente'}
         badgeVariant="default"
-        borderColor={
-          isClaude
-            ? 'border-orange-500 ring-2 ring-orange-500/40 shadow-orange-500/30'
-            : isOpenAI
-            ? 'border-emerald-500 ring-2 ring-emerald-500/40 shadow-emerald-500/30'
-            : isOllama
-            ? 'border-blue-500 ring-2 ring-blue-500/40 shadow-blue-500/30'
-            : isGemini
-            ? 'border-indigo-500 ring-2 ring-indigo-500/40 shadow-indigo-500/30'
-            : 'border-border-brand/50'
-        }
-        accentColor={isOpenAI ? 'text-fg-success' : isOllama ? 'text-blue-400' : isGemini ? 'text-[#e4f222]' : 'text-fg-brand'}
+        borderColor="border-border-default"
+        accentColor="text-fg-secondary"
       >
         <Handle
           type="target"
           position={Position.Left}
-          className={`!w-2.5 !h-2.5 ${isOpenAI ? '!bg-emerald-500' : isOllama ? '!bg-blue-500' : isGemini ? '!bg-[#e4f222]' : '!bg-[#e4f222]'}`}
+          className={`!w-2.5 !h-2.5 !bg-bg-brand`}
         />
         <p className="text-caption text-fg-secondary line-clamp-2">{data?.description || 'Ejecuta inferencia con LLM'}</p>
         
         <div className="mt-2 pt-1.5 border-t border-border-default flex items-center justify-between text-caption">
-          <div className={`flex items-center gap-1.5 px-2 py-1 rounded-[6px] border transition-colors ${
+          <div className={`flex items-center gap-1.5 px-2 py-1 rounded-buttons border transition-colors ${
             isClaude
-              ? 'bg-orange-500/15 border-orange-500/40'
+              ? 'bg-bg-surface border-border-default'
               : isOpenAI
-              ? 'bg-emerald-500/15 border-emerald-500/40'
+              ? 'bg-bg-surface border-border-default'
               : isOllama
-              ? 'bg-blue-500/15 border-blue-500/40'
+              ? 'bg-bg-surface border-border-default'
               : isGemini
-              ? 'bg-[#e4f222]/15 border-indigo-500/40'
+              ? 'bg-bg-surface border-border-default'
               : 'bg-bg-card/70 border-border-default'
           }`}>
             <ProviderLogo
@@ -441,13 +431,13 @@ export const AgentNode = memo((props: any) => {
             />
             <span className={`font-mono capitalize text-caption ${
               isClaude
-                ? 'text-orange-400 font-[510]'
+                ? 'text-fg-secondary font-medium'
                 : isOpenAI
-                ? 'text-emerald-400 font-[510]'
+                ? 'text-fg-secondary font-medium'
                 : isOllama
-                ? 'text-blue-400 font-[510]'
+                ? 'text-fg-secondary font-medium'
                 : isGemini
-                ? 'text-[#e4f222] font-[510]'
+                ? 'text-fg-brand font-[510]'
                 : 'text-fg-secondary'
             }`}>
               {isClaude ? 'Claude' : isOpenAI ? 'OpenAI' : isOllama ? 'Ollama' : isGemini ? 'Gemini' : providerId}
@@ -462,7 +452,7 @@ export const AgentNode = memo((props: any) => {
         <Handle
           type="source"
           position={Position.Right}
-          className={`!w-2.5 !h-2.5 ${isOpenAI ? '!bg-emerald-500' : isOllama ? '!bg-blue-500' : isGemini ? '!bg-[#e4f222]' : '!bg-[#e4f222]'}`}
+          className={`!w-2.5 !h-2.5 !bg-bg-brand`}
         />
       </NodeWrapper>
     </div>
@@ -475,7 +465,7 @@ export const MCPToolNode = memo((props: any) => {
     <NodeWrapper
       selected={selected}
       status={data?.status}
-      title={data?.label || 'MCP Tool'}
+      title={data?.label || 'Herramienta MCP'}
       icon={Wrench}
       badgeText="MCP"
       badgeVariant="warning"
@@ -495,9 +485,9 @@ export const ConditionNode = memo((props: any) => {
     <NodeWrapper
       selected={selected}
       status={data?.status}
-      title={data?.label || 'Condition'}
+      title={data?.label || 'Condición'}
       icon={GitBranch}
-      badgeText="Branch"
+      badgeText="Rama"
       badgeVariant="info"
       borderColor="border-border-brand/50"
       accentColor="text-fg-brand"
@@ -522,15 +512,15 @@ export const ParallelNode = memo((props: any) => {
     <NodeWrapper
       selected={selected}
       status={data?.status}
-      title={data?.label || 'Parallel Execution'}
+      title={data?.label || 'Ejecución paralela'}
       icon={Split}
-      badgeText="Fork"
-      borderColor="border-purple-600/50"
-      accentColor="text-purple-400"
+      badgeText="Paralelo"
+      borderColor="border-border-default"
+      accentColor="text-fg-secondary"
     >
-      <Handle type="target" position={Position.Left} className="!bg-purple-500 !w-2.5 !h-2.5" />
+      <Handle type="target" position={Position.Left} className="!bg-bg-brand !w-2.5 !h-2.5" />
       <p className="text-caption text-fg-secondary">{data?.description || 'Dispara ramas simultáneas'}</p>
-      <Handle type="source" position={Position.Right} className="!bg-purple-500 !w-2.5 !h-2.5" />
+      <Handle type="source" position={Position.Right} className="!bg-bg-brand !w-2.5 !h-2.5" />
     </NodeWrapper>
   );
 });
@@ -541,9 +531,9 @@ export const ApprovalNode = memo((props: any) => {
     <NodeWrapper
       selected={selected}
       status={data?.status}
-      title={data?.label || 'Human Approval'}
+      title={data?.label || 'Aprobación humana'}
       icon={ShieldCheck}
-      badgeText="Zero-Trust"
+      badgeText="Revisión"
       badgeVariant="warning"
       borderColor="border-fg-warning/70"
       accentColor="text-fg-warning"
@@ -561,7 +551,7 @@ export const OutputNode = memo((props: any) => {
     <NodeWrapper
       selected={selected}
       status={data?.status}
-      title={data?.label || 'Output Artifact'}
+      title={data?.label || 'Resultado Artifact'}
       icon={Package}
       badgeText="Result"
       badgeVariant="info"
@@ -581,7 +571,7 @@ export const EndNode = memo((props: any) => {
     <NodeWrapper
       selected={selected}
       status={data?.status}
-      title={data?.label || 'End Pipeline'}
+      title={data?.label || 'Fin del flujo'}
       icon={Flag}
       badgeText="Terminal"
       badgeVariant="destructive"

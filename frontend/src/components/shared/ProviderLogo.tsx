@@ -22,9 +22,9 @@ const sizeMap = {
 
 const roundedMap = {
   sm: 'rounded',
-  md: 'rounded-[6px]',
-  lg: 'rounded-[12px]',
-  xl: 'rounded-[12px]',
+  md: 'rounded-buttons',
+  lg: 'rounded-cards',
+  xl: 'rounded-cards',
   full: 'rounded-full',
 };
 
